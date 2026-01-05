@@ -141,8 +141,8 @@ export default function Training() {
       <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-display font-bold text-primary">Training Setup</h1>
-            <p className="text-muted-foreground">Configure your session and select techniques.</p>
+            <h1 className="text-3xl font-display font-bold text-primary">Configuração de Treino</h1>
+            <p className="text-muted-foreground">Configure sua sessão e selecione as técnicas.</p>
           </div>
           <Button 
             size="lg"
@@ -151,7 +151,7 @@ export default function Training() {
             onClick={startSession}
           >
             <PlayCircle className="w-5 h-5 mr-2" />
-            Start Training ({selectedIds.length})
+            Começar Treino ({selectedIds.length})
           </Button>
         </div>
 
@@ -160,13 +160,13 @@ export default function Training() {
           <Card className="p-6 h-fit space-y-6 bg-white/80 backdrop-blur border-border/60 shadow-sm lg:sticky lg:top-8">
             <h3 className="font-bold text-lg flex items-center gap-2">
               <Volume2 className="w-5 h-5" />
-              Session Settings
+              Configurações da Sessão
             </h3>
             
             <div className="space-y-4">
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <Label>Delay after name (seconds)</Label>
+                  <Label>Atraso após o nome (segundos)</Label>
                   <span className="font-mono font-bold text-primary">{delay}s</span>
                 </div>
                 <Slider 
@@ -179,23 +179,23 @@ export default function Training() {
               </div>
 
               <div className="flex items-center justify-between">
-                <Label htmlFor="random">Random Order</Label>
+                <Label htmlFor="random">Ordem Aleatória</Label>
                 <Switch id="random" checked={isRandom} onCheckedChange={setIsRandom} />
               </div>
 
               <div className="flex items-center justify-between">
-                <Label htmlFor="loop">Auto-Loop Playlist</Label>
+                <Label htmlFor="loop">Repetir Playlist</Label>
                 <Switch id="loop" checked={isAutoLoop} onCheckedChange={setIsAutoLoop} />
               </div>
 
               <div className="pt-4 border-t">
                 <div className="flex justify-between mb-2">
-                  <span className="text-sm font-medium">Quick Select</span>
+                  <span className="text-sm font-medium">Seleção Rápida</span>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  <Button variant="outline" size="sm" onClick={() => setSelectedIds(movements?.map(m => m.id) || [])}>All</Button>
-                  <Button variant="outline" size="sm" onClick={() => setSelectedIds([])}>None</Button>
-                  {["foundation", "throwing", "pinning"].map(cat => (
+                  <Button variant="outline" size="sm" onClick={() => setSelectedIds(movements?.map(m => m.id) || [])}>Todos</Button>
+                  <Button variant="outline" size="sm" onClick={() => setSelectedIds([])}>Nenhum</Button>
+                  {["fundacional", "projeção", "imobilização"].map(cat => (
                     <Button 
                       key={cat} 
                       variant="outline" 
@@ -240,14 +240,14 @@ export default function Training() {
         <div className="flex items-center gap-4">
           <Button variant="ghost" onClick={stopSession} className="text-muted-foreground hover:text-destructive">
             <StopCircle className="w-5 h-5 mr-2" />
-            End Session
+            Encerrar Sessão
           </Button>
           <div className="h-4 w-px bg-border" />
           <span className="font-mono text-sm text-muted-foreground">
             {currentIndex + 1} / {queue.length}
           </span>
         </div>
-        <div className="font-bold text-primary tracking-widest uppercase text-sm">Training Mode</div>
+        <div className="font-bold text-primary tracking-widest uppercase text-sm">Modo de Treino</div>
       </div>
 
       {/* Main Content Area */}
@@ -266,7 +266,7 @@ export default function Training() {
               exit={{ opacity: 0, scale: 1.1 }}
               className="text-center space-y-6 max-w-2xl relative z-10"
             >
-              <h2 className="text-xl text-muted-foreground uppercase tracking-[0.2em]">Next Technique</h2>
+              <h2 className="text-xl text-muted-foreground uppercase tracking-[0.2em]">Próxima Técnica</h2>
               <h1 className="text-5xl md:text-7xl font-display font-bold text-primary leading-tight">
                 {currentMovement?.name}
               </h1>
@@ -287,7 +287,7 @@ export default function Training() {
               <div className="text-9xl font-mono font-bold text-primary/20 tabular-nums">
                 {timeLeft}
               </div>
-              <p className="text-muted-foreground mt-4 font-medium uppercase tracking-widest">Get Ready</p>
+              <p className="text-muted-foreground mt-4 font-medium uppercase tracking-widest">Prepare-se</p>
             </motion.div>
           )}
 

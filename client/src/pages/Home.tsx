@@ -15,31 +15,31 @@ export default function Home() {
         </div>
         
         <h1 className="text-5xl md:text-7xl font-display font-bold text-primary tracking-tight leading-tight">
-          Master Your <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">Flow</span>
+          Domine seu <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">Flow</span>
         </h1>
         
         <p className="text-xl text-muted-foreground max-w-xl mx-auto leading-relaxed">
-          Your personal Aikido dojo companion. Build your library, sequence your training, and perfect your form through focused repetition.
+          Seu companheiro pessoal de dojo de Aikido. Construa sua biblioteca, organize seu treino e aperfeiçoe sua forma através da repetição focada.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
           <Link href="/library">
             <Button size="lg" className="h-14 px-8 text-lg rounded-xl shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all">
               <Library className="w-5 h-5 mr-2" />
-              Manage Library
+              Gerenciar Biblioteca
             </Button>
           </Link>
           <Link href="/training">
             <Button size="lg" variant="outline" className="h-14 px-8 text-lg rounded-xl border-2 hover:bg-secondary hover:-translate-y-1 transition-all">
               <Activity className="w-5 h-5 mr-2" />
-              Start Training
+              Começar Treino
             </Button>
           </Link>
         </div>
       </div>
 
       <footer className="absolute bottom-6 text-sm text-muted-foreground/50">
-        AIKIDO FLOW • MASTERY IN MOTION
+        AIKIDO FLOW • MAESTRIA EM MOVIMENTO
       </footer>
     </div>
   );

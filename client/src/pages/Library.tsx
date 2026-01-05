@@ -30,11 +30,11 @@ export default function Library() {
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    category: "foundation",
+    category: "fundacional",
     videoUrl: ""
   });
 
-  const categories = ["foundation", "pinning", "throwing", "rolling", "atemi"];
+  const categories = ["fundacional", "imobilização", "projeção", "rolamento", "atemi"];
 
   const filteredMovements = movements?.filter(m => {
     const matchesSearch = m.name.toLowerCase().includes(search.toLowerCase());
@@ -46,20 +46,20 @@ export default function Library() {
     try {
       await createMutation.mutateAsync(formData);
       setIsCreateOpen(false);
-      setFormData({ name: "", description: "", category: "foundation", videoUrl: "" });
-      toast({ title: "Movement Created", description: "Your movement has been added to the library." });
+      setFormData({ name: "", description: "", category: "fundacional", videoUrl: "" });
+      toast({ title: "Movimento Criado", description: "Seu movimento foi adicionado à biblioteca." });
     } catch (error) {
-      toast({ title: "Error", description: "Failed to create movement.", variant: "destructive" });
+      toast({ title: "Erro", description: "Falha ao criar movimento.", variant: "destructive" });
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (confirm("Are you sure you want to delete this movement?")) {
+    if (confirm("Tem certeza que deseja excluir este movimento?")) {
       try {
         await deleteMutation.mutateAsync(id);
-        toast({ title: "Deleted", description: "Movement removed." });
+        toast({ title: "Excluído", description: "Movimento removido." });
       } catch (error) {
-        toast({ title: "Error", description: "Failed to delete.", variant: "destructive" });
+        toast({ title: "Erro", description: "Falha ao excluir.", variant: "destructive" });
       }
     }
   };
@@ -69,8 +69,8 @@ export default function Library() {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-primary">Movement Library</h1>
-          <p className="text-muted-foreground mt-1">Explore and master the techniques of Aikido.</p>
+          <h1 className="text-3xl font-display font-bold text-primary">Biblioteca de Movimentos</h1>
+          <p className="text-muted-foreground mt-1">Explore e domine as técnicas do Aikido.</p>
         </div>
         
         {user && (
@@ -78,24 +78,24 @@ export default function Library() {
             <DialogTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20">
                 <Plus className="w-4 h-4 mr-2" />
-                Add Movement
+                Adicionar Movimento
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Add New Movement</DialogTitle>
+                <DialogTitle>Adicionar Novo Movimento</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label>Name</Label>
+                  <Label>Nome</Label>
                   <Input 
                     value={formData.name} 
                     onChange={e => setFormData({...formData, name: e.target.value})}
-                    placeholder="e.g. Ikkyo Omote"
+                    placeholder="ex: Ikkyo Omote"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Category</Label>
+                  <Label>Categoria</Label>
                   <Select 
                     value={formData.category} 
                     onValueChange={val => setFormData({...formData, category: val})}
@@ -111,19 +111,19 @@ export default function Library() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Video URL</Label>
+                  <Label>URL do Vídeo</Label>
                   <Input 
                     value={formData.videoUrl} 
                     onChange={e => setFormData({...formData, videoUrl: e.target.value})}
-                    placeholder="YouTube, Vimeo, or file URL"
+                    placeholder="YouTube, Vimeo ou URL do arquivo"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Description</Label>
+                  <Label>Descrição</Label>
                   <Textarea 
                     value={formData.description} 
                     onChange={e => setFormData({...formData, description: e.target.value})}
-                    placeholder="Key points and details..."
+                    placeholder="Pontos chave e detalhes..."
                   />
                 </div>
                 <Button 
@@ -131,7 +131,7 @@ export default function Library() {
                   onClick={handleCreate}
                   disabled={createMutation.isPending}
                 >
-                  {createMutation.isPending ? "Creating..." : "Save Movement"}
+                  {createMutation.isPending ? "Criando..." : "Salvar Movimento"}
                 </Button>
               </div>
             </DialogContent>
@@ -145,7 +145,7 @@ export default function Library() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
             className="pl-9 bg-secondary/30 border-none focus-visible:ring-1"
-            placeholder="Search movements..." 
+            placeholder="Buscar movimentos..." 
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -158,7 +158,7 @@ export default function Library() {
             onClick={() => setFilterCategory("all")}
             className="rounded-full"
           >
-            All
+            Todos
           </Button>
           {categories.map(cat => (
             <Button
@@ -204,8 +204,8 @@ export default function Library() {
               <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                 <Search className="w-8 h-8 opacity-50" />
               </div>
-              <p className="text-lg font-medium">No movements found</p>
-              <p className="text-sm">Try adjusting your filters or adding a new movement.</p>
+              <p className="text-lg font-medium">Nenhum movimento encontrado</p>
+              <p className="text-sm">Tente ajustar seus filtros ou adicionar um novo movimento.</p>
             </div>
           )}
         </div>
