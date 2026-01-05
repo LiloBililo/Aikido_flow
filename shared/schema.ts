@@ -12,7 +12,7 @@ export const movements = pgTable("movements", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
-  category: text("category").notNull(), // 'foundation', 'pinning', 'throwing', 'rolling'
+  category: text("category").notNull(), // 'fundacional', 'imobilização', 'projeção', 'rolamento'
   videoUrl: text("video_url"),
   userId: text("user_id"), // String UUID to match Replit Auth
   order: integer("order").default(0),
