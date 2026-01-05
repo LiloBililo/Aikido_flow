@@ -11,8 +11,8 @@ export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
 
   const navItems = [
-    { href: "/library", label: "Library", icon: Library },
-    { href: "/training", label: "Training", icon: Activity },
+    { href: "/library", label: "Biblioteca", icon: Library },
+    { href: "/training", label: "Treino", icon: Activity },
   ];
 
   const NavContent = () => (
@@ -23,7 +23,7 @@ export function Navigation() {
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-primary">AIKIDO FLOW</h1>
-          <p className="text-xs text-muted-foreground uppercase tracking-widest">Mastery in Motion</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-widest">Maestria em Movimento</p>
         </div>
       </div>
 
@@ -68,7 +68,7 @@ export function Navigation() {
               onClick={() => logout()}
             >
               <LogOut className="w-4 h-4 mr-2" />
-              Sign Out
+              Sair
             </Button>
           </div>
         ) : (
@@ -78,7 +78,7 @@ export function Navigation() {
               onClick={() => window.location.href = "/api/login"}
             >
               <User className="w-4 h-4 mr-2" />
-              Sign In / Join
+              Entrar / Cadastrar
             </Button>
           </div>
         )}
