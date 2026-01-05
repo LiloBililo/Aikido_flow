@@ -1,0 +1,115 @@
+import { Link, useLocation } from "wouter";
+import { Activity, Library, User, Menu, X, LogOut, Sword } from "lucide-react";
+import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+
+export function Navigation() {
+  const [location] = useLocation();
+  const { user, logout } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
+
+  const navItems = [
+    { href: "/library", label: "Library", icon: Library },
+    { href: "/training", label: "Training", icon: Activity },
+  ];
+
+  const NavContent = () => (
+    <div className="flex flex-col h-full">
+      <div className="py-6 flex items-center gap-3 px-2">
+        <div className="p-2 bg-primary rounded-lg">
+          <Sword className="w-6 h-6 text-primary-foreground" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-primary">AIKIDO FLOW</h1>
+          <p className="text-xs text-muted-foreground uppercase tracking-widest">Mastery in Motion</p>
+        </div>
+      </div>
+
+      <nav className="flex-1 space-y-2 mt-6">
+        {navItems.map((item) => {
+          const isActive = location === item.href;
+          return (
+            <Link key={item.href} href={item.href}>
+              <div
+                onClick={() => setIsOpen(false)}
+                className={`
+                  flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer group
+                  ${isActive 
+                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20 translate-x-1" 
+                    : "text-muted-foreground hover:bg-white hover:text-foreground hover:shadow-sm"
+                  }
+                `}
+              >
+                <item.icon className={`w-5 h-5 ${isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-primary"}`} />
+                <span className="font-medium">{item.label}</span>
+              </div>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="border-t border-border pt-6 mt-6">
+        {user ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 px-4">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold border border-primary/20">
+                {user.firstName?.[0] || user.email?.[0] || "U"}
+              </div>
+              <div className="overflow-hidden">
+                <p className="font-semibold truncate">{user.firstName || "User"}</p>
+                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+              </div>
+            </div>
+            <Button 
+              variant="ghost" 
+              className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={() => logout()}
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
+        ) : (
+          <div className="px-4">
+            <Button 
+              className="w-full bg-primary hover:bg-primary/90"
+              onClick={() => window.location.href = "/api/login"}
+            >
+              <User className="w-4 h-4 mr-2" />
+              Sign In / Join
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="hidden md:block w-64 fixed inset-y-0 left-0 border-r border-border bg-background/50 backdrop-blur-sm p-4 z-40">
+        <NavContent />
+      </aside>
+
+      {/* Mobile Header */}
+      <div className="md:hidden fixed top-0 left-0 right-0 h-16 border-b border-border bg-background/80 backdrop-blur-md z-40 flex items-center justify-between px-4">
+        <div className="flex items-center gap-2">
+          <Sword className="w-5 h-5 text-primary" />
+          <span className="font-bold text-lg text-primary">AIKIDO FLOW</span>
+        </div>
+        <Sheet open={isOpen} onOpenChange={setIsOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <Menu className="w-6 h-6" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-80 p-4">
+            <NavContent />
+          </SheetContent>
+        </Sheet>
+      </div>
+    </>
+  );
+}

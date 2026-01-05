@@ -1,0 +1,116 @@
+import { Play, Trash2, Edit, Video } from "lucide-react";
+import { type Movement } from "@shared/schema";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { useAuth } from "@/hooks/use-auth";
+
+interface MovementCardProps {
+  movement: Movement;
+  onPlay: (movement: Movement) => void;
+  onDelete?: (id: number) => void;
+  onEdit?: (movement: Movement) => void;
+  isSelectable?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (id: number) => void;
+}
+
+export function MovementCard({ 
+  movement, 
+  onPlay, 
+  onDelete, 
+  onEdit,
+  isSelectable,
+  isSelected,
+  onToggleSelect 
+}: MovementCardProps) {
+  const { user } = useAuth();
+  const isOwner = user && movement.userId === user.id;
+
+  return (
+    <Card 
+      className={`
+        relative overflow-hidden group transition-all duration-300 border-border/50
+        ${isSelected 
+          ? "ring-2 ring-primary border-primary bg-primary/5 shadow-md" 
+          : "hover:shadow-lg hover:-translate-y-1 bg-white/60 backdrop-blur-sm"
+        }
+      `}
+      onClick={() => isSelectable && onToggleSelect?.(movement.id)}
+    >
+      <div className="p-5">
+        <div className="flex justify-between items-start mb-3">
+          <Badge variant="outline" className="uppercase tracking-wider text-[10px] font-semibold bg-secondary/50">
+            {movement.category}
+          </Badge>
+          {movement.videoUrl && (
+            <div className="p-1 rounded-full bg-primary/10 text-primary">
+              <Video className="w-3 h-3" />
+            </div>
+          )}
+        </div>
+        
+        <h3 className="font-display font-bold text-lg leading-tight mb-2 text-primary">
+          {movement.name}
+        </h3>
+        
+        <p className="text-sm text-muted-foreground line-clamp-2 mb-4 h-10">
+          {movement.description || "No description provided."}
+        </p>
+
+        <div className="flex items-center justify-between mt-auto gap-2">
+          {isSelectable ? (
+             <div className={`
+               w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors
+               ${isSelected ? "border-primary bg-primary" : "border-muted-foreground/30"}
+             `}>
+               {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+             </div>
+          ) : (
+            <Button 
+              size="sm" 
+              className="w-full bg-primary/90 hover:bg-primary text-xs font-semibold shadow-sm"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPlay(movement);
+              }}
+            >
+              <Play className="w-3 h-3 mr-2 fill-current" />
+              Watch Video
+            </Button>
+          )}
+
+          {!isSelectable && isOwner && (
+            <div className="flex gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit?.(movement);
+                }}
+              >
+                <Edit className="w-3 h-3" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete?.(movement.id);
+                }}
+              >
+                <Trash2 className="w-3 h-3" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      {/* Decorative background element */}
+      <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors" />
+    </Card>
+  );
+}

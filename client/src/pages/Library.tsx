@@ -1,0 +1,232 @@
+import { useState } from "react";
+import { useMovements, useCreateMovement, useDeleteMovement, useUpdateMovement } from "@/hooks/use-movements";
+import { useAuth } from "@/hooks/use-auth";
+import { MovementCard } from "@/components/MovementCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Plus, Search, Filter, Loader2, Video as VideoIcon } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import ReactPlayer from "react-player";
+import { motion, AnimatePresence } from "framer-motion";
+
+export default function Library() {
+  const { data: movements, isLoading } = useMovements();
+  const createMutation = useCreateMovement();
+  const deleteMutation = useDeleteMovement();
+  const updateMutation = useUpdateMovement();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [search, setSearch] = useState("");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [activeVideo, setActiveVideo] = useState<string | null>(null);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    name: "",
+    description: "",
+    category: "foundation",
+    videoUrl: ""
+  });
+
+  const categories = ["foundation", "pinning", "throwing", "rolling", "atemi"];
+
+  const filteredMovements = movements?.filter(m => {
+    const matchesSearch = m.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = filterCategory === "all" || m.category === filterCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const handleCreate = async () => {
+    try {
+      await createMutation.mutateAsync(formData);
+      setIsCreateOpen(false);
+      setFormData({ name: "", description: "", category: "foundation", videoUrl: "" });
+      toast({ title: "Movement Created", description: "Your movement has been added to the library." });
+    } catch (error) {
+      toast({ title: "Error", description: "Failed to create movement.", variant: "destructive" });
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (confirm("Are you sure you want to delete this movement?")) {
+      try {
+        await deleteMutation.mutateAsync(id);
+        toast({ title: "Deleted", description: "Movement removed." });
+      } catch (error) {
+        toast({ title: "Error", description: "Failed to delete.", variant: "destructive" });
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-500">
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-primary">Movement Library</h1>
+          <p className="text-muted-foreground mt-1">Explore and master the techniques of Aikido.</p>
+        </div>
+        
+        {user && (
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Movement
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add New Movement</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Name</Label>
+                  <Input 
+                    value={formData.name} 
+                    onChange={e => setFormData({...formData, name: e.target.value})}
+                    placeholder="e.g. Ikkyo Omote"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Category</Label>
+                  <Select 
+                    value={formData.category} 
+                    onValueChange={val => setFormData({...formData, category: val})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map(c => (
+                        <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Video URL</Label>
+                  <Input 
+                    value={formData.videoUrl} 
+                    onChange={e => setFormData({...formData, videoUrl: e.target.value})}
+                    placeholder="YouTube, Vimeo, or file URL"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Description</Label>
+                  <Textarea 
+                    value={formData.description} 
+                    onChange={e => setFormData({...formData, description: e.target.value})}
+                    placeholder="Key points and details..."
+                  />
+                </div>
+                <Button 
+                  className="w-full" 
+                  onClick={handleCreate}
+                  disabled={createMutation.isPending}
+                >
+                  {createMutation.isPending ? "Creating..." : "Save Movement"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col sm:flex-row gap-4 bg-white p-4 rounded-xl shadow-sm border border-border/50">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input 
+            className="pl-9 bg-secondary/30 border-none focus-visible:ring-1"
+            placeholder="Search movements..." 
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+          <Filter className="w-4 h-4 text-muted-foreground hidden sm:block" />
+          <Button 
+            variant={filterCategory === "all" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setFilterCategory("all")}
+            className="rounded-full"
+          >
+            All
+          </Button>
+          {categories.map(cat => (
+            <Button
+              key={cat}
+              variant={filterCategory === cat ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setFilterCategory(cat)}
+              className="rounded-full capitalize"
+            >
+              {cat}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Grid */}
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <AnimatePresence>
+            {filteredMovements?.map((movement, idx) => (
+              <motion.div
+                key={movement.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ delay: idx * 0.05 }}
+              >
+                <MovementCard 
+                  movement={movement}
+                  onPlay={(m) => setActiveVideo(m.videoUrl || null)}
+                  onDelete={handleDelete}
+                />
+              </motion.div>
+            ))}
+          </AnimatePresence>
+          
+          {filteredMovements?.length === 0 && (
+            <div className="col-span-full text-center py-20 text-muted-foreground">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                <Search className="w-8 h-8 opacity-50" />
+              </div>
+              <p className="text-lg font-medium">No movements found</p>
+              <p className="text-sm">Try adjusting your filters or adding a new movement.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Video Modal */}
+      <Dialog open={!!activeVideo} onOpenChange={(open) => !open && setActiveVideo(null)}>
+        <DialogContent className="sm:max-w-4xl p-0 overflow-hidden bg-black border-none">
+          <div className="aspect-video w-full">
+            {activeVideo && (
+              <ReactPlayer 
+                url={activeVideo} 
+                width="100%" 
+                height="100%" 
+                controls 
+                playing
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
