@@ -49,7 +49,8 @@ export default function Library() {
       setFormData({ name: "", description: "", category: "fundacional", videoUrl: "" });
       toast({ title: "Movimento Criado", description: "Seu movimento foi adicionado à biblioteca." });
     } catch (error) {
-      toast({ title: "Erro", description: "Falha ao criar movimento.", variant: "destructive" });
+      const message = error instanceof Error ? error.message : "Falha ao criar movimento.";
+      toast({ title: "Erro", description: message, variant: "destructive" });
     }
   };
 
@@ -59,7 +60,8 @@ export default function Library() {
         await deleteMutation.mutateAsync(id);
         toast({ title: "Excluído", description: "Movimento removido." });
       } catch (error) {
-        toast({ title: "Erro", description: "Falha ao excluir.", variant: "destructive" });
+        const message = error instanceof Error ? error.message : "Falha ao excluir.";
+        toast({ title: "Erro", description: message, variant: "destructive" });
       }
     }
   };

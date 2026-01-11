@@ -11,26 +11,26 @@ import { eq, or, isNull, and } from "drizzle-orm";
 
 export interface IStorage {
   // User
-  getUser(id: number): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserById(id: number): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
 
   // Movements
-  getMovements(userId?: string): Promise<Movement[]>;
+  getMovements(userId?: number): Promise<Movement[]>;
   getMovement(id: number): Promise<Movement | undefined>;
-  createMovement(movement: InsertMovement & { userId?: string }): Promise<Movement>;
-  deleteMovement(id: number, userId: string): Promise<void>;
+  createMovement(movement: InsertMovement & { userId?: number }): Promise<Movement>;
+  deleteMovement(id: number, userId: number): Promise<void>;
   seedMovements(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUser(id: number): Promise<User | undefined> {
+  async getUserById(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
   }
 
@@ -39,7 +39,7 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getMovements(userId?: string): Promise<Movement[]> {
+  async getMovements(userId?: number): Promise<Movement[]> {
     if (userId) {
       return db
         .select()
@@ -59,12 +59,12 @@ export class DatabaseStorage implements IStorage {
     return movement;
   }
 
-  async createMovement(movement: InsertMovement & { userId?: string }): Promise<Movement> {
+  async createMovement(movement: InsertMovement & { userId?: number }): Promise<Movement> {
     const [newMovement] = await db.insert(movements).values(movement).returning();
     return newMovement;
   }
 
-  async deleteMovement(id: number, userId: string): Promise<void> {
+  async deleteMovement(id: number, userId: number): Promise<void> {
     // Only delete if it belongs to the user
     await db
       .delete(movements)

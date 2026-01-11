@@ -28,8 +28,11 @@ export function useCreateMovement() {
       });
       
       if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Failed to create movement");
+        const errorData = await res.json();
+        const message = typeof errorData === 'object' && errorData !== null && 'message' in errorData
+          ? String(errorData.message)
+          : "Failed to create movement";
+        throw new Error(message);
       }
       return api.movements.create.responses[201].parse(await res.json());
     },

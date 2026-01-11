@@ -23,6 +23,11 @@ export default function Home() {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
+          <Link href="/login">
+            <Button size="lg" className="h-14 px-8 text-lg rounded-xl shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all">
+              Login
+            </Button>
+          </Link>
           <Link href="/library">
             <Button size="lg" className="h-14 px-8 text-lg rounded-xl shadow-lg shadow-primary/20 hover:-translate-y-1 transition-all">
               <Library className="w-5 h-5 mr-2" />

@@ -1,49 +1,60 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
-import { api, errorSchemas } from "@shared/routes";
+import { api } from "@shared/routes";
 import { z } from "zod";
-import { insertMovementSchema } from "@shared/schema";
+import passport from "./auth";
+import bcrypt from "bcrypt";
+import { users } from "@shared/schema";
 
 export async function registerRoutes(
-  httpServer: Server,
   app: Express
-): Promise<Server> {
-  // Setup Authentication first
-  await setupAuth(app);
-  registerAuthRoutes(app);
+): Promise<void> {
+
+  // === Auth Routes ===
+
+  app.post('/api/auth/login', passport.authenticate('local'), (req, res) => {
+    res.json(req.user);
+  });
+
+  app.post('/api/auth/signup', async (req, res, next) => {
+    try {
+      const { email, password, firstName, lastName } = req.body;
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const user = await storage.createUser({ email, password: hashedPassword, firstName, lastName });
+      req.login(user, (err) => {
+        if (err) return next(err);
+        res.status(201).json(user);
+      });
+    } catch (err) {
+      res.status(500).json({ message: "Error creating user" });
+    }
+  });
+
+
+  app.get('/api/auth/user', (req, res) => {
+    if (req.isAuthenticated()) {
+      res.json(req.user);
+    } else {
+      res.status(401).json({ message: 'Unauthorized' });
+    }
+  });
+
+  app.post('/api/logout', (req, res) => {
+    req.logout((err) => {
+        if (err) {
+            return res.status(500).json({ message: "Error logging out" });
+        }
+        res.redirect('/');
+    });
+});
+
 
   // === Movements Routes ===
 
   // List Movements
   app.get(api.movements.list.path, async (req, res) => {
-    // If authenticated, get user specific + default. If not, just defaults?
-    // The route definition says 401 for unauthorized, but maybe we allow public access to defaults?
-    // My implementation in storage handles userId optional.
-    // Let's check auth.
-    
-    // Actually, req.user comes from Passport.
-    const userId = req.isAuthenticated() ? (req.user as any).claims.sub : undefined;
-    
-    // If not authenticated, we only return defaults (userId = null)
-    // If authenticated, we return defaults + user's items.
-    // The schema id for users is a string (UUID) from Replit Auth, but my shared/schema.ts has integer id for users?
-    // OH NO. Replit Auth uses string UUIDs for IDs. My schema uses `serial` (integer).
-    // I need to fix `shared/schema.ts` to use varchar for userId!
-    
-    // WAIT. Replit Auth `shared/models/auth.ts` has `id: varchar("id")`.
-    // My `shared/schema.ts` has `userId: integer("user_id")`.
-    // This is a mismatch. I MUST FIX SHARED/SCHEMA.TS FIRST.
-    
-    // I will fix schema in this turn as well.
-    
-    // Assuming schema is fixed:
+    const userId = req.user ? (req.user as any).id : undefined;
     try {
-        // We need to map the UUID to an internal ID if we kept the integer?
-        // No, best to just use the UUID from auth as the FK.
-        // So `userId` in movements should be `varchar`.
-        
         const movements = await storage.getMovements(userId);
         res.json(movements);
     } catch (e) {
@@ -59,7 +70,7 @@ export async function registerRoutes(
     
     try {
       const input = api.movements.create.input.parse(req.body);
-      const userId = (req.user as any).claims.sub; // This is the string UUID
+      const userId = (req.user as any).id;
       
       const movement = await storage.createMovement({
         ...input,
@@ -83,11 +94,9 @@ export async function registerRoutes(
       return res.status(401).json({ message: "Unauthorized" });
     }
     
-    const userId = (req.user as any).claims.sub;
+    const userId = (req.user as any).id;
     const movementId = Number(req.params.id);
     
-    // Verify ownership is handled in storage.deleteMovement, or check here.
-    // Storage only deletes if userId matches.
     await storage.deleteMovement(movementId, userId);
     res.status(204).end();
   });
@@ -97,14 +106,8 @@ export async function registerRoutes(
      if (!req.isAuthenticated()) {
       return res.status(401).json({ message: "Unauthorized" });
     }
-     // Implementation omitted for brevity as per instructions "Simple CRUD"
-     // But route exists, so better implement or 404.
      res.status(404).json({ message: "Not implemented yet" });
   });
 
-  // Seed data route (optional, or run on start)
-  // Let's run seeding on server start instead of a route.
   await storage.seedMovements();
-
-  return httpServer;
 }

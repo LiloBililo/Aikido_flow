@@ -4,8 +4,10 @@ import { z } from "zod";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  username: text("username").notNull().unique(),
+  email: text("email").notNull().unique(),
   password: text("password").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
 });
 
 export const movements = pgTable("movements", {
@@ -14,7 +16,7 @@ export const movements = pgTable("movements", {
   description: text("description"),
   category: text("category").notNull(), // 'fundacional', 'imobilização', 'projeção', 'rolamento'
   videoUrl: text("video_url"),
-  userId: text("user_id"), // String UUID to match Replit Auth
+  userId: integer("user_id"), // Integer to match users.id
   order: integer("order").default(0),
 });
 

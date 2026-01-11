@@ -73,13 +73,14 @@ export function Navigation() {
           </div>
         ) : (
           <div className="px-4">
-            <Button 
-              className="w-full bg-primary hover:bg-primary/90"
-              onClick={() => window.location.href = "/api/login"}
-            >
-              <User className="w-4 h-4 mr-2" />
-              Entrar / Cadastrar
-            </Button>
+            <Link href="/login">
+              <Button 
+                className="w-full bg-primary hover:bg-primary/90"
+              >
+                <User className="w-4 h-4 mr-2" />
+                Entrar / Cadastrar
+              </Button>
+            </Link>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useLocation } from "wouter";
 import { useMovements } from "@/hooks/use-movements";
 import { MovementCard } from "@/components/MovementCard";
 import { Button } from "@/components/ui/button";
@@ -6,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { PlayCircle, StopCircle, RefreshCw, Volume2, SkipForward, SkipBack, Pause, Play } from "lucide-react";
+import { PlayCircle, StopCircle, RefreshCw, Volume2, SkipForward, SkipBack, Pause, Play, ArrowLeft } from "lucide-react";
 import ReactPlayer from "react-player";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Movement } from "@shared/schema";
@@ -14,6 +15,7 @@ import { type Movement } from "@shared/schema";
 type TrainingState = "setup" | "announcing" | "delay" | "playing" | "waiting";
 
 export default function Training() {
+  const [, setLocation] = useLocation();
   const { data: movements } = useMovements();
   
   // Setup State
@@ -67,6 +69,11 @@ export default function Training() {
     setIsPlaying(false);
     if (timerRef.current) clearTimeout(timerRef.current);
     window.speechSynthesis.cancel();
+  };
+
+  const goHome = () => {
+    stopSession();
+    setLocation("/");
   };
 
   const nextMovement = () => {
@@ -140,9 +147,19 @@ export default function Training() {
     return (
       <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-display font-bold text-primary">Configuração de Treino</h1>
-            <p className="text-muted-foreground">Configure sua sessão e selecione as técnicas.</p>
+          <div className="flex items-center gap-4">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={goHome}
+              className="hover:bg-primary/10"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <div>
+              <h1 className="text-3xl font-display font-bold text-primary">Configuração de Treino</h1>
+              <p className="text-muted-foreground">Configure sua sessão e selecione as técnicas.</p>
+            </div>
           </div>
           <Button 
             size="lg"
