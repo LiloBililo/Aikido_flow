@@ -216,6 +216,7 @@ export default function Library() {
       {/* Video Modal */}
       <Dialog open={!!activeVideo} onOpenChange={(open) => !open && setActiveVideo(null)}>
         <DialogContent className="sm:max-w-4xl p-0 overflow-hidden bg-black border-none">
+          <DialogTitle className="sr-only">Video Player</DialogTitle>
           <div className="aspect-video w-full">
             {activeVideo && (
               <ReactPlayer 
