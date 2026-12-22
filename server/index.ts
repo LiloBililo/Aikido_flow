@@ -3,8 +3,6 @@ import { fileURLToPath } from "url";
 
 config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
-console.log("DATABASE_URL:", process.env.DATABASE_URL);
-
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import ConnectPgSimple from "connect-pg-simple";
