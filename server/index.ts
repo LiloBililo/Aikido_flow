@@ -1,9 +1,7 @@
 import { config } from "dotenv";
 import { fileURLToPath } from "url";
-import { dirname, join } from "path";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-config({ path: join(__dirname, "../.env") });
+config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 console.log("DATABASE_URL:", process.env.DATABASE_URL);
 
@@ -115,7 +113,7 @@ app.use((req, res, next) => {
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
   if (process.env.NODE_ENV === "production") {
-    serveStatic(app);
+    serveStatic(app, fileURLToPath(new URL("../dist/public/", import.meta.url)));
   } else {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);

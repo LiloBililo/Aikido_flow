@@ -1,9 +1,7 @@
 import { config } from "dotenv";
 import { fileURLToPath } from "url";
-import { dirname, join } from "path";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-config({ path: join(__dirname, "../.env") });
+config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
