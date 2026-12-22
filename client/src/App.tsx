@@ -18,11 +18,11 @@ function Router() {
   const isAuthPage = location === "/login" || location === "/signup";
 
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+    <div className="flex min-h-dvh w-full bg-background text-foreground">
       {!isTrainingMode && !isAuthPage && <Navigation />}
       
-      <main className={`flex-1 overflow-auto ${!isTrainingMode && !isAuthPage ? "md:ml-64 pt-16 md:pt-0" : ""}`}>
-        <div className={!isTrainingMode && !isAuthPage ? "container mx-auto p-4 md:p-8 max-w-7xl" : "h-full"}>
+      <main className={`min-w-0 flex-1 overflow-x-hidden ${!isTrainingMode && !isAuthPage ? "pt-16 md:ml-64 md:pt-0" : ""}`}>
+        <div className={!isTrainingMode && !isAuthPage ? "mx-auto w-full max-w-7xl px-3 py-4 sm:px-5 md:p-8" : "min-h-full"}>
           <Switch>
             <Route path="/" component={Home} />
             <Route path="/login" component={Login} />

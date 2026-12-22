@@ -1,0 +1,1 @@
+ALTER TABLE "movements" ADD COLUMN "belt_level" text DEFAULT 'Faixa amarela (5º kyu)' NOT NULL;

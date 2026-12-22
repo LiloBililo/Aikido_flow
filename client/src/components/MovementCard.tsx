@@ -1,15 +1,15 @@
 import { Play, Trash2, Edit, Video } from "lucide-react";
-import { type Movement } from "@shared/schema";
+import { type MovementSummary } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
 
 interface MovementCardProps {
-  movement: Movement;
-  onPlay: (movement: Movement) => void;
+  movement: MovementSummary;
+  onPlay: (movement: MovementSummary) => void;
   onDelete?: (id: number) => void;
-  onEdit?: (movement: Movement) => void;
+  onEdit?: (movement: MovementSummary) => void;
   isSelectable?: boolean;
   isSelected?: boolean;
   onToggleSelect?: (id: number) => void;
@@ -39,7 +39,10 @@ export function MovementCard({
       onClick={() => isSelectable && onToggleSelect?.(movement.id)}
     >
       <div className="p-5">
-        <div className="flex justify-between items-start mb-3">
+        <div className="flex flex-wrap justify-between items-start gap-2 mb-3">
+          <Badge variant="outline" className="text-[10px] font-semibold">
+            {movement.beltLevel}
+          </Badge>
           <Badge variant="outline" className="uppercase tracking-wider text-[10px] font-semibold bg-secondary/50">
             {movement.category}
           </Badge>

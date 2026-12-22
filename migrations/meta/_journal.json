@@ -8,6 +8,20 @@
       "when": 1768081610846,
       "tag": "0000_icy_blindfold",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797524991023,
+      "tag": "0001_add_movement_voice_audio",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797527052293,
+      "tag": "0002_add_movement_belt_levels",
+      "breakpoints": true
     }
   ]
 }

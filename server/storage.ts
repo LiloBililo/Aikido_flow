@@ -5,6 +5,7 @@ import {
   type User,
   type InsertUser,
   type Movement,
+  type MovementSummary,
   type InsertMovement,
 } from "@shared/schema";
 import { eq, or, isNull, and } from "drizzle-orm";
@@ -16,9 +17,13 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
 
   // Movements
-  getMovements(userId?: number): Promise<Movement[]>;
+  getMovements(userId?: number): Promise<MovementSummary[]>;
   getMovement(id: number): Promise<Movement | undefined>;
-  createMovement(movement: InsertMovement & { userId?: number }): Promise<Movement>;
+  createMovement(movement: InsertMovement & {
+    userId?: number;
+    audioData?: Buffer | null;
+    audioMimeType?: string | null;
+  }): Promise<Movement>;
   deleteMovement(id: number, userId: number): Promise<void>;
   seedMovements(): Promise<void>;
 }
@@ -39,19 +44,39 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getMovements(userId?: number): Promise<Movement[]> {
+  async getMovements(userId?: number): Promise<MovementSummary[]> {
+    const selection = {
+      id: movements.id,
+      name: movements.name,
+      description: movements.description,
+      category: movements.category,
+      videoUrl: movements.videoUrl,
+      userId: movements.userId,
+      order: movements.order,
+      audioMimeType: movements.audioMimeType,
+      beltLevel: movements.beltLevel,
+    };
+
     if (userId) {
-      return db
-        .select()
+      const rows = await db
+        .select(selection)
         .from(movements)
         .where(or(isNull(movements.userId), eq(movements.userId, userId)))
         .orderBy(movements.order, movements.name);
+      return rows.map(({ audioMimeType, ...movement }) => ({
+        ...movement,
+        voiceAudioUrl: audioMimeType ? `/api/movements/${movement.id}/audio` : null,
+      }));
     }
-    return db
-      .select()
+    const rows = await db
+      .select(selection)
       .from(movements)
       .where(isNull(movements.userId))
       .orderBy(movements.order, movements.name);
+    return rows.map(({ audioMimeType, ...movement }) => ({
+      ...movement,
+      voiceAudioUrl: audioMimeType ? `/api/movements/${movement.id}/audio` : null,
+    }));
   }
 
   async getMovement(id: number): Promise<Movement | undefined> {
@@ -59,7 +84,11 @@ export class DatabaseStorage implements IStorage {
     return movement;
   }
 
-  async createMovement(movement: InsertMovement & { userId?: number }): Promise<Movement> {
+  async createMovement(movement: InsertMovement & {
+    userId?: number;
+    audioData?: Buffer | null;
+    audioMimeType?: string | null;
+  }): Promise<Movement> {
     const [newMovement] = await db.insert(movements).values(movement).returning();
     return newMovement;
   }

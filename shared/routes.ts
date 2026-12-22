@@ -1,5 +1,31 @@
 import { z } from 'zod';
-import { insertMovementSchema, movements } from './schema';
+import { insertMovementSchema, movements, type MovementSummary } from './schema';
+
+const createMovementInputSchema = insertMovementSchema.extend({
+  beltLevel: z.string().trim().min(1).max(80),
+  voiceAudioBase64: z
+    .string()
+    .max(4_194_304)
+    .regex(/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/)
+    .optional(),
+  voiceAudioMimeType: z.enum([
+    "audio/webm",
+    "audio/ogg",
+    "audio/mp4",
+    "audio/mpeg",
+    "audio/wav",
+  ]).optional(),
+}).superRefine((input, context) => {
+  if (Boolean(input.voiceAudioBase64) !== Boolean(input.voiceAudioMimeType)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Audio data and MIME type must be provided together",
+      path: ["voiceAudioBase64"],
+    });
+  }
+});
+
+export type CreateMovementInput = z.infer<typeof createMovementInputSchema>;
 
 export const errorSchemas = {
   validation: z.object({
@@ -23,16 +49,16 @@ export const api = {
       method: 'GET' as const,
       path: '/api/movements',
       responses: {
-        200: z.array(z.custom<typeof movements.$inferSelect>()),
+        200: z.array(z.custom<MovementSummary>()),
         401: errorSchemas.unauthorized,
       },
     },
     create: {
       method: 'POST' as const,
       path: '/api/movements',
-      input: insertMovementSchema,
+      input: createMovementInputSchema,
       responses: {
-        201: z.custom<typeof movements.$inferSelect>(),
+        201: z.custom<MovementSummary>(),
         400: errorSchemas.validation,
         401: errorSchemas.unauthorized,
       },

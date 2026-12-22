@@ -29,6 +29,11 @@
   /* Cards */
   --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
+
+  /* Menus and selection lists */
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --popover-border: 35 15% 85%;
   
   /* Borders */
   --border: 35 15% 85%;

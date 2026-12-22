@@ -90,15 +90,15 @@ export function Navigation() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:block w-64 fixed inset-y-0 left-0 border-r border-border bg-background/50 backdrop-blur-sm p-4 z-40">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-background/50 p-4 backdrop-blur-sm md:block">
         <NavContent />
       </aside>
 
       {/* Mobile Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 h-16 border-b border-border bg-background/80 backdrop-blur-md z-40 flex items-center justify-between px-4">
+      <div className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-background/95 px-3 backdrop-blur-md sm:px-4 md:hidden">
         <div className="flex items-center gap-2">
           <Sword className="w-5 h-5 text-primary" />
-          <span className="font-bold text-lg text-primary">AIKIDO FLOW</span>
+          <span className="text-lg font-bold text-primary">AIKIDO FLOW</span>
         </div>
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger asChild>
@@ -106,7 +106,7 @@ export function Navigation() {
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="w-80 p-4">
+          <SheetContent side="left" className="w-[min(20rem,calc(100vw-2rem))] overflow-y-auto p-4">
             <NavContent />
           </SheetContent>
         </Sheet>

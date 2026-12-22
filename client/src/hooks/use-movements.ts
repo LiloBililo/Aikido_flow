@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type MovementInput } from "@shared/routes";
+import { api, buildUrl, type CreateMovementInput, type MovementInput } from "@shared/routes";
 
 export function useMovements() {
   return useQuery({
@@ -18,7 +18,7 @@ export function useMovements() {
 export function useCreateMovement() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: MovementInput) => {
+    mutationFn: async (data: CreateMovementInput) => {
       const validated = api.movements.create.input.parse(data);
       const res = await fetch(api.movements.create.path, {
         method: api.movements.create.method,

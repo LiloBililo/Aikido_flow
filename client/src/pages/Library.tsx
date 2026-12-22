@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMovements, useCreateMovement, useDeleteMovement, useUpdateMovement } from "@/hooks/use-movements";
 import { useAuth } from "@/hooks/use-auth";
 import { MovementCard } from "@/components/MovementCard";
@@ -8,10 +8,38 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Search, Filter, Loader2, Video as VideoIcon } from "lucide-react";
+import { Plus, Search, Filter, Loader2, Mic, Square, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import ReactPlayer from "react-player";
 import { motion, AnimatePresence } from "framer-motion";
+import { type CreateMovementInput } from "@shared/routes";
+import { DEFAULT_BELT_LEVELS, NEW_BELT_LEVEL_VALUE } from "@shared/belt-levels";
+
+const MAX_VOICE_RECORDING_BYTES = 3 * 1024 * 1024;
+const VOICE_RECORDING_DURATION_MS = 30_000;
+const VOICE_AUDIO_MIME_TYPES = [
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/wav",
+] as const;
+
+async function encodeAudioBlob(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const chunks: string[] = [];
+
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    const end = Math.min(offset + 0x8000, bytes.length);
+    let chunk = "";
+    for (let index = offset; index < end; index += 1) {
+      chunk += String.fromCharCode(bytes[index]);
+    }
+    chunks.push(chunk);
+  }
+
+  return btoa(chunks.join(""));
+}
 
 export default function Library() {
   const { data: movements, isLoading } = useMovements();
@@ -22,31 +50,216 @@ export default function Library() {
   const { toast } = useToast();
 
   const [search, setSearch] = useState("");
-  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterBeltLevel, setFilterBeltLevel] = useState<string>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreatingBeltLevel, setIsCreatingBeltLevel] = useState(false);
+  const [newBeltLevel, setNewBeltLevel] = useState("");
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [isStartingVoiceRecording, setIsStartingVoiceRecording] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
+  const [recordedVoice, setRecordedVoice] = useState<Blob | null>(null);
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const recordingTimeoutRef = useRef<number | null>(null);
+  const recordingRequestRef = useRef(0);
 
   // Form state
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    description: string;
+    category: string;
+    videoUrl: string;
+    beltLevel: string;
+  }>({
     name: "",
     description: "",
     category: "fundacional",
-    videoUrl: ""
+    videoUrl: "",
+    beltLevel: DEFAULT_BELT_LEVELS[0],
   });
 
   const categories = ["fundacional", "imobilização", "projeção", "rolamento", "atemi"];
+  const beltLevels = Array.from(new Set([
+    ...DEFAULT_BELT_LEVELS,
+    ...(movements?.map(movement => movement.beltLevel) ?? []),
+  ]));
+
+  useEffect(() => {
+    if (!recordedVoice) {
+      setVoicePreviewUrl(null);
+      return;
+    }
+
+    const url = URL.createObjectURL(recordedVoice);
+    setVoicePreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [recordedVoice]);
+
+  useEffect(() => () => {
+    recordingRequestRef.current += 1;
+    if (recordingTimeoutRef.current !== null) {
+      window.clearTimeout(recordingTimeoutRef.current);
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder?.state === "recording") {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      recorder.stop();
+    }
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
+
+  const discardVoiceRecording = () => {
+    recordingRequestRef.current += 1;
+    setIsStartingVoiceRecording(false);
+    if (recordingTimeoutRef.current !== null) {
+      window.clearTimeout(recordingTimeoutRef.current);
+      recordingTimeoutRef.current = null;
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      recorder.stop();
+    }
+    mediaRecorderRef.current = null;
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+    mediaStreamRef.current = null;
+    recordingChunksRef.current = [];
+    setIsRecordingVoice(false);
+    setRecordedVoice(null);
+  };
+
+  const startVoiceRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast({
+        title: "Gravação indisponível",
+        description: "Este navegador não oferece suporte à gravação de áudio.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    discardVoiceRecording();
+    const requestId = ++recordingRequestRef.current;
+    setIsStartingVoiceRecording(true);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (requestId !== recordingRequestRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      mediaStreamRef.current = stream;
+      const preferredMimeType = [
+        "audio/webm;codecs=opus",
+        "audio/ogg;codecs=opus",
+        "audio/mp4",
+      ].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(
+        stream,
+        preferredMimeType ? { mimeType: preferredMimeType } : undefined,
+      );
+      recordingChunksRef.current = [];
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = event => {
+        if (event.data.size > 0) recordingChunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        if (recordingTimeoutRef.current !== null) {
+          window.clearTimeout(recordingTimeoutRef.current);
+          recordingTimeoutRef.current = null;
+        }
+        const voice = new Blob(recordingChunksRef.current, {
+          type: recorder.mimeType || preferredMimeType || "audio/webm",
+        });
+        recordingChunksRef.current = [];
+        mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setIsRecordingVoice(false);
+
+        if (voice.size > MAX_VOICE_RECORDING_BYTES) {
+          setRecordedVoice(null);
+          toast({
+            title: "Gravação muito grande",
+            description: "A gravação deve ter no máximo 3 MB. Tente novamente.",
+            variant: "destructive",
+          });
+        } else if (voice.size > 0) {
+          setRecordedVoice(voice);
+        }
+      };
+      recorder.start();
+      setIsRecordingVoice(true);
+      recordingTimeoutRef.current = window.setTimeout(() => {
+        if (recorder.state === "recording") recorder.stop();
+      }, VOICE_RECORDING_DURATION_MS);
+    } catch (error) {
+      mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+      const message = error instanceof Error
+        ? error.message
+        : "Permita o acesso ao microfone e tente novamente.";
+      toast({ title: "Não foi possível iniciar a gravação", description: message, variant: "destructive" });
+    } finally {
+      if (requestId === recordingRequestRef.current) {
+        setIsStartingVoiceRecording(false);
+      }
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    if (recordingTimeoutRef.current !== null) {
+      window.clearTimeout(recordingTimeoutRef.current);
+      recordingTimeoutRef.current = null;
+    }
+    if (mediaRecorderRef.current?.state === "recording") {
+      mediaRecorderRef.current.stop();
+    }
+  };
 
   const filteredMovements = movements?.filter(m => {
     const matchesSearch = m.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = filterCategory === "all" || m.category === filterCategory;
-    return matchesSearch && matchesCategory;
+    const matchesBeltLevel = filterBeltLevel === "all" || m.beltLevel === filterBeltLevel;
+    return matchesSearch && matchesBeltLevel;
   });
 
   const handleCreate = async () => {
     try {
-      await createMutation.mutateAsync(formData);
+      const selectedBeltLevel = isCreatingBeltLevel ? newBeltLevel.trim() : formData.beltLevel;
+      if (!selectedBeltLevel) {
+        toast({
+          title: "Graduação obrigatória",
+          description: "Selecione uma faixa ou informe o nome do novo nível.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const input: CreateMovementInput = { ...formData, beltLevel: selectedBeltLevel };
+      if (recordedVoice) {
+        const mimeType = VOICE_AUDIO_MIME_TYPES.find(type => recordedVoice.type.startsWith(type));
+        if (!mimeType) throw new Error("Formato da gravação não compatível.");
+        input.voiceAudioBase64 = await encodeAudioBlob(recordedVoice);
+        input.voiceAudioMimeType = mimeType;
+      }
+
+      await createMutation.mutateAsync(input);
       setIsCreateOpen(false);
-      setFormData({ name: "", description: "", category: "fundacional", videoUrl: "" });
+      discardVoiceRecording();
+      setFormData({
+        name: "",
+        description: "",
+        category: "fundacional",
+        videoUrl: "",
+        beltLevel: DEFAULT_BELT_LEVELS[0],
+      });
+      setIsCreatingBeltLevel(false);
+      setNewBeltLevel("");
       toast({ title: "Movimento Criado", description: "Seu movimento foi adicionado à biblioteca." });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha ao criar movimento.";
@@ -76,7 +289,10 @@ export default function Library() {
         </div>
         
         {user && (
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <Dialog open={isCreateOpen} onOpenChange={open => {
+            setIsCreateOpen(open);
+            if (!open) discardVoiceRecording();
+          }}>
             <DialogTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20">
                 <Plus className="w-4 h-4 mr-2" />
@@ -87,7 +303,7 @@ export default function Library() {
               <DialogHeader>
                 <DialogTitle>Adicionar Novo Movimento</DialogTitle>
               </DialogHeader>
-              <div className="space-y-4 py-4">
+              <div className="max-h-[calc(100dvh-8rem)] space-y-4 overflow-y-auto py-2 sm:py-4">
                 <div className="space-y-2">
                   <Label>Nome</Label>
                   <Input 
@@ -113,12 +329,87 @@ export default function Library() {
                   </Select>
                 </div>
                 <div className="space-y-2">
+                  <Label>Faixa / nível</Label>
+                  <Select
+                    value={isCreatingBeltLevel ? NEW_BELT_LEVEL_VALUE : formData.beltLevel}
+                    onValueChange={value => {
+                      if (value === NEW_BELT_LEVEL_VALUE) {
+                        setIsCreatingBeltLevel(true);
+                        setNewBeltLevel("");
+                      } else {
+                        setIsCreatingBeltLevel(false);
+                        setNewBeltLevel("");
+                        setFormData({ ...formData, beltLevel: value });
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a faixa" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {beltLevels.map(level => (
+                        <SelectItem key={level} value={level}>{level}</SelectItem>
+                      ))}
+                      <SelectItem value={NEW_BELT_LEVEL_VALUE}>Criar novo nível...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {isCreatingBeltLevel && (
+                    <Input
+                      value={newBeltLevel}
+                      onChange={event => setNewBeltLevel(event.target.value)}
+                      placeholder="Ex.: Faixa azul (2º kyu)"
+                      aria-label="Nome do novo nível"
+                      maxLength={80}
+                    />
+                  )}
+                </div>
+                <div className="space-y-2">
                   <Label>URL do Vídeo</Label>
                   <Input 
                     value={formData.videoUrl} 
                     onChange={e => setFormData({...formData, videoUrl: e.target.value})}
                     placeholder="YouTube, Vimeo ou URL do arquivo"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label>Gravação do nome do movimento (opcional)</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Grave até 30 segundos. A gravação será usada como anúncio no treino.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {isRecordingVoice ? (
+                      <Button type="button" variant="destructive" onClick={stopVoiceRecording}>
+                        <Square className="h-4 w-4" />
+                        Parar gravação
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={startVoiceRecording}
+                        disabled={isStartingVoiceRecording || createMutation.isPending}
+                      >
+                        <Mic className="h-4 w-4" />
+                        {isStartingVoiceRecording
+                          ? "Aguardando microfone..."
+                          : recordedVoice ? "Gravar novamente" : "Gravar voz"}
+                      </Button>
+                    )}
+                    {recordedVoice && !isRecordingVoice && (
+                      <Button type="button" variant="ghost" onClick={discardVoiceRecording}>
+                        <Trash2 className="h-4 w-4" />
+                        Descartar
+                      </Button>
+                    )}
+                  </div>
+                  {voicePreviewUrl && !isRecordingVoice && (
+                    <audio
+                      aria-label="Prévia da gravação da voz"
+                      controls
+                      src={voicePreviewUrl}
+                      className="w-full"
+                    />
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label>Descrição</Label>
@@ -131,7 +422,13 @@ export default function Library() {
                 <Button 
                   className="w-full" 
                   onClick={handleCreate}
-                  disabled={createMutation.isPending}
+                  disabled={
+                    createMutation.isPending ||
+                    isStartingVoiceRecording ||
+                    isRecordingVoice ||
+                    !formData.name.trim() ||
+                    (isCreatingBeltLevel && !newBeltLevel.trim())
+                  }
                 >
                   {createMutation.isPending ? "Criando..." : "Salvar Movimento"}
                 </Button>
@@ -152,25 +449,25 @@ export default function Library() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-2">
           <Filter className="w-4 h-4 text-muted-foreground hidden sm:block" />
           <Button 
-            variant={filterCategory === "all" ? "default" : "ghost"}
+            variant={filterBeltLevel === "all" ? "default" : "ghost"}
             size="sm"
-            onClick={() => setFilterCategory("all")}
+            onClick={() => setFilterBeltLevel("all")}
             className="rounded-full"
           >
             Todos
           </Button>
-          {categories.map(cat => (
+          {beltLevels.map(level => (
             <Button
-              key={cat}
-              variant={filterCategory === cat ? "default" : "ghost"}
+              key={level}
+              variant={filterBeltLevel === level ? "default" : "ghost"}
               size="sm"
-              onClick={() => setFilterCategory(cat)}
-              className="rounded-full capitalize"
+              onClick={() => setFilterBeltLevel(level)}
+              className="rounded-full whitespace-nowrap"
             >
-              {cat}
+              {level}
             </Button>
           ))}
         </div>

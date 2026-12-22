@@ -7,33 +7,65 @@ import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PlayCircle, StopCircle, RefreshCw, Volume2, SkipForward, SkipBack, Pause, Play, ArrowLeft } from "lucide-react";
 import ReactPlayer from "react-player";
 import { motion, AnimatePresence } from "framer-motion";
-import { type Movement } from "@shared/schema";
+import { type MovementSummary } from "@shared/schema";
+import { DEFAULT_BELT_LEVELS } from "@shared/belt-levels";
 
 type TrainingState = "setup" | "announcing" | "delay" | "playing" | "waiting";
+type VoiceTake = "1" | "2";
+
+const movementAudio: Record<string, Record<VoiceTake, string>> = {
+  "Tai No Henko": {
+    "1": "/audio/tai-no-henko.mp3",
+    "2": "/audio/tai-no-henko-voice-2.mp3",
+  },
+  "Ikkyo (First Teaching)": {
+    "1": "/audio/ikkyo.mp3",
+    "2": "/audio/ikkyo-voice-2.mp3",
+  },
+  "Shiho Nage (Four Directions Throw)": {
+    "1": "/audio/shiho-nage.mp3",
+    "2": "/audio/shiho-nage-voice-2.mp3",
+  },
+  "Irimi Nage (Entering Throw)": {
+    "1": "/audio/irimi-nage.mp3",
+    "2": "/audio/irimi-nage-voice-2.mp3",
+  },
+  "Mae-ukemi (Forward Roll)": {
+    "1": "/audio/mae-ukemi.mp3",
+    "2": "/audio/mae-ukemi-voice-2.mp3",
+  },
+};
 
 export default function Training() {
   const [, setLocation] = useLocation();
   const { data: movements } = useMovements();
+  const beltLevels = Array.from(new Set([
+    ...DEFAULT_BELT_LEVELS,
+    ...(movements?.map(movement => movement.beltLevel) ?? []),
+  ]));
   
   // Setup State
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [selectedVoices, setSelectedVoices] = useState<Record<number, VoiceTake>>({});
   const [delay, setDelay] = useState(3);
   const [isRandom, setIsRandom] = useState(true);
   const [isAutoLoop, setIsAutoLoop] = useState(true);
   
   // Session State
   const [state, setState] = useState<TrainingState>("setup");
-  const [queue, setQueue] = useState<Movement[]>([]);
+  const [queue, setQueue] = useState<MovementSummary[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [currentMovement, setCurrentMovement] = useState<Movement | null>(null);
+  const [currentMovement, setCurrentMovement] = useState<MovementSummary | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
 
   // Refs for timers
   const timerRef = useRef<NodeJS.Timeout>();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Helper to shuffle array
   const shuffle = <T,>(array: T[]): T[] => {
@@ -69,6 +101,8 @@ export default function Training() {
     setIsPlaying(false);
     if (timerRef.current) clearTimeout(timerRef.current);
     window.speechSynthesis.cancel();
+    audioRef.current?.pause();
+    audioRef.current = null;
   };
 
   const goHome = () => {
@@ -106,12 +140,31 @@ export default function Training() {
 
     const runStep = async () => {
       if (state === "announcing") {
-        // Speak
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(currentMovement.name);
-        utterance.rate = 0.9;
-        utterance.onend = () => setState("delay");
-        window.speechSynthesis.speak(utterance);
+        const speakMovementName = () => {
+          const utterance = new SpeechSynthesisUtterance(currentMovement.name);
+          utterance.rate = 0.9;
+          utterance.onend = () => setState("delay");
+          window.speechSynthesis.speak(utterance);
+        };
+        const audioPath = currentMovement.voiceAudioUrl ?? movementAudio[currentMovement.name]?.[
+          selectedVoices[currentMovement.id] ?? "1"
+        ];
+
+        if (audioPath) {
+          const audio = new Audio(audioPath);
+          audioRef.current = audio;
+          audio.onended = () => setState("delay");
+          const fallbackToSpeech = () => {
+            if (audioRef.current !== audio) return;
+            audioRef.current = null;
+            speakMovementName();
+          };
+          audio.onerror = fallbackToSpeech;
+          audio.play().catch(fallbackToSpeech);
+        } else {
+          speakMovementName();
+        }
       } 
       else if (state === "delay") {
         // Countdown
@@ -134,8 +187,14 @@ export default function Training() {
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (audioRef.current) {
+        audioRef.current.onended = null;
+        audioRef.current.onerror = null;
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
     };
-  }, [state, currentMovement, isPlaying, delay]);
+  }, [state, currentMovement, isPlaying, delay, selectedVoices]);
 
   // Video Ended Handler
   const handleVideoEnded = () => {
@@ -145,8 +204,8 @@ export default function Training() {
 
   if (state === "setup") {
     return (
-      <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="mx-auto max-w-6xl space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 sm:space-y-8">
+        <div className="flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-center">
           <div className="flex items-center gap-4">
             <Button 
               variant="ghost" 
@@ -157,7 +216,7 @@ export default function Training() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-3xl font-display font-bold text-primary">Configuração de Treino</h1>
+              <h1 className="text-2xl font-display font-bold text-primary sm:text-3xl">Configuração de Treino</h1>
               <p className="text-muted-foreground">Configure sua sessão e selecione as técnicas.</p>
             </div>
           </div>
@@ -174,7 +233,7 @@ export default function Training() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Settings Panel */}
-          <Card className="p-6 h-fit space-y-6 bg-white/80 backdrop-blur border-border/60 shadow-sm lg:sticky lg:top-8">
+          <Card className="h-fit space-y-5 border-border/60 bg-white/80 p-4 shadow-sm backdrop-blur sm:space-y-6 sm:p-6 lg:col-span-1 xl:sticky xl:top-8">
             <h3 className="font-bold text-lg flex items-center gap-2">
               <Volume2 className="w-5 h-5" />
               Configurações da Sessão
@@ -205,6 +264,42 @@ export default function Training() {
                 <Switch id="loop" checked={isAutoLoop} onCheckedChange={setIsAutoLoop} />
               </div>
 
+              <div className="space-y-3 border-t pt-4">
+                <div>
+                  <Label>Voz das técnicas</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Escolha a gravação usada para cada movimento.
+                  </p>
+                </div>
+                <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+                  {movements?.filter(movement => movementAudio[movement.name]).map(movement => (
+                    <div key={movement.id} className="space-y-1">
+                      <Label htmlFor={`voice-${movement.id}`} className="text-xs">
+                        {movement.name}
+                      </Label>
+                      <Select
+                        value={selectedVoices[movement.id] ?? "1"}
+                        onValueChange={value => {
+                          const voice = value === "2" ? "2" : "1";
+                          setSelectedVoices(previous => ({
+                            ...previous,
+                            [movement.id]: voice,
+                          }));
+                        }}
+                      >
+                        <SelectTrigger id={`voice-${movement.id}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="1">Voz 1</SelectItem>
+                          <SelectItem value="2">Voz 2</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <div className="pt-4 border-t">
                 <div className="flex justify-between mb-2">
                   <span className="text-sm font-medium">Seleção Rápida</span>
@@ -212,18 +307,18 @@ export default function Training() {
                 <div className="flex gap-2 flex-wrap">
                   <Button variant="outline" size="sm" onClick={() => setSelectedIds(movements?.map(m => m.id) || [])}>Todos</Button>
                   <Button variant="outline" size="sm" onClick={() => setSelectedIds([])}>Nenhum</Button>
-                  {["fundacional", "projeção", "imobilização"].map(cat => (
+                  {beltLevels.map(level => (
                     <Button 
-                      key={cat} 
+                      key={level}
                       variant="outline" 
                       size="sm" 
-                      className="capitalize"
+                      className="whitespace-nowrap"
                       onClick={() => {
-                        const ids = movements?.filter(m => m.category === cat).map(m => m.id) || [];
-                        setSelectedIds(prev => [...new Set([...prev, ...ids])]);
+                        const ids = movements?.filter(m => m.beltLevel === level).map(m => m.id) || [];
+                        setSelectedIds(prev => Array.from(new Set([...prev, ...ids])));
                       }}
                     >
-                      {cat}
+                      {level}
                     </Button>
                   ))}
                 </div>
@@ -232,7 +327,7 @@ export default function Training() {
           </Card>
 
           {/* Selection Grid */}
-          <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2">
             {movements?.map(movement => (
               <MovementCard 
                 key={movement.id}
@@ -251,24 +346,25 @@ export default function Training() {
 
   // Active Training Mode
   return (
-    <div className="fixed inset-0 bg-background z-50 flex flex-col">
+    <div className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-background">
       {/* Top Bar */}
-      <div className="h-16 border-b border-border bg-white/50 backdrop-blur px-6 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={stopSession} className="text-muted-foreground hover:text-destructive">
-            <StopCircle className="w-5 h-5 mr-2" />
-            Encerrar Sessão
+      <div className="flex min-h-16 items-center justify-between gap-2 border-b border-border bg-white/90 px-2 backdrop-blur sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <Button variant="ghost" onClick={stopSession} className="shrink-0 px-2 text-muted-foreground hover:text-destructive sm:px-4">
+            <StopCircle className="h-5 w-5 sm:mr-2" />
+            <span className="hidden sm:inline">Encerrar Sessão</span>
+            <span className="sm:hidden">Encerrar</span>
           </Button>
-          <div className="h-4 w-px bg-border" />
-          <span className="font-mono text-sm text-muted-foreground">
+          <div className="h-6 w-px shrink-0 bg-border" />
+          <span className="whitespace-nowrap font-mono text-xs text-muted-foreground sm:text-sm">
             {currentIndex + 1} / {queue.length}
           </span>
         </div>
-        <div className="font-bold text-primary tracking-widest uppercase text-sm">Modo de Treino</div>
+        <div className="truncate text-right text-xs font-bold uppercase tracking-wider text-primary sm:text-sm sm:tracking-widest">Modo de Treino</div>
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden p-3 sm:p-6">
         {/* Decorative Background */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-5">
            <RefreshCw className="w-96 h-96 animate-spin-slow" />
@@ -281,10 +377,10 @@ export default function Training() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.1 }}
-              className="text-center space-y-6 max-w-2xl relative z-10"
+              className="relative z-10 max-w-2xl space-y-4 px-2 text-center sm:space-y-6"
             >
-              <h2 className="text-xl text-muted-foreground uppercase tracking-[0.2em]">Próxima Técnica</h2>
-              <h1 className="text-5xl md:text-7xl font-display font-bold text-primary leading-tight">
+              <h2 className="text-sm uppercase tracking-[0.15em] text-muted-foreground sm:text-xl sm:tracking-[0.2em]">Próxima Técnica</h2>
+              <h1 className="break-words text-3xl font-display font-bold leading-tight text-primary sm:text-5xl md:text-7xl">
                 {currentMovement?.name}
               </h1>
               <div className="flex justify-center">
@@ -301,7 +397,7 @@ export default function Training() {
               exit={{ opacity: 0 }}
               className="flex flex-col items-center justify-center z-10"
             >
-              <div className="text-9xl font-mono font-bold text-primary/20 tabular-nums">
+              <div className="text-7xl font-mono font-bold tabular-nums text-primary/20 sm:text-9xl">
                 {timeLeft}
               </div>
               <p className="text-muted-foreground mt-4 font-medium uppercase tracking-widest">Prepare-se</p>
@@ -313,7 +409,7 @@ export default function Training() {
               key="video"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="w-full max-w-5xl aspect-video bg-black rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/10 z-10"
+              className="relative z-10 aspect-video max-h-full w-full max-w-5xl overflow-hidden rounded-lg bg-black shadow-2xl ring-1 ring-white/10 sm:rounded-xl"
             >
               <ReactPlayer
                 url={currentMovement.videoUrl || ""}
@@ -329,20 +425,20 @@ export default function Training() {
       </div>
 
       {/* Control Bar */}
-      <div className="h-24 border-t border-border bg-white px-6 flex items-center justify-center gap-6">
-        <Button size="icon" variant="outline" className="h-12 w-12 rounded-full" onClick={previousMovement}>
+      <div className="flex min-h-20 items-center justify-center gap-4 border-t border-border bg-white px-3 pb-[env(safe-area-inset-bottom)] sm:min-h-24 sm:gap-6 sm:px-6">
+        <Button size="icon" variant="outline" className="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" onClick={previousMovement}>
           <SkipBack className="w-5 h-5" />
         </Button>
         
         <Button 
           size="icon" 
-          className={`h-16 w-16 rounded-full shadow-xl transition-all ${isPlaying ? 'bg-primary' : 'bg-accent'}`}
+          className={`h-14 w-14 shrink-0 rounded-full shadow-xl transition-all sm:h-16 sm:w-16 ${isPlaying ? 'bg-primary' : 'bg-accent'}`}
           onClick={() => setIsPlaying(!isPlaying)}
         >
           {isPlaying ? <Pause className="w-8 h-8" /> : <Play className="w-8 h-8 ml-1" />}
         </Button>
 
-        <Button size="icon" variant="outline" className="h-12 w-12 rounded-full" onClick={nextMovement}>
+        <Button size="icon" variant="outline" className="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" onClick={nextMovement}>
           <SkipForward className="w-5 h-5" />
         </Button>
       </div>
