@@ -18,7 +18,7 @@ export const movements = pgTable("movements", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
-  category: text("category").notNull(), // 'fundacional', 'imobilização', 'projeção', 'rolamento'
+  category: text("category").notNull(), // fundacional, imobilização, projeção, rolamento, atemi, esquivas, armas
   videoUrl: text("video_url"),
   userId: integer("user_id"), // Integer to match users.id
   order: integer("order").default(0),

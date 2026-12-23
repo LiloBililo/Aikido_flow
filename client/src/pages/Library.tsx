@@ -80,7 +80,15 @@ export default function Library() {
     beltLevel: DEFAULT_BELT_LEVELS[0],
   });
 
-  const categories = ["fundacional", "imobilização", "projeção", "rolamento", "atemi"];
+  const categories = [
+    "fundacional",
+    "imobilização",
+    "projeção",
+    "rolamento",
+    "atemi",
+    "esquivas",
+    "armas",
+  ];
   const beltLevels = Array.from(new Set([
     ...DEFAULT_BELT_LEVELS,
     ...(movements?.map(movement => movement.beltLevel) ?? []),

@@ -101,16 +101,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async seedMovements(): Promise<void> {
-    const count = await db.select().from(movements).limit(1);
-    if (count.length > 0) return;
+    const existingRows = await db
+      .select({ id: movements.id, name: movements.name })
+      .from(movements)
+      .limit(1);
+    const globalRows = await db
+      .select({ name: movements.name })
+      .from(movements)
+      .where(isNull(movements.userId));
+    const globalNames = new Set(globalRows.map(({ name }) => name));
+    const yellowBelt = "Faixa amarela (5º kyu)";
 
-    const seeds: (InsertMovement & { userId: null })[] = [
+    const initialSeeds: (InsertMovement & { userId: null })[] = [
       {
         name: "Tai No Henko",
         description: "Exercício de giro do corpo. Prática básica de harmonização (giro de 180°).",
         category: "Fundacional",
         videoUrl: "https://www.youtube.com/watch?v=t_1k1qWeW8k", // Example placeholder
         userId: null,
+        beltLevel: yellowBelt,
       },
       {
         name: "Ikkyo (First Teaching)",
@@ -118,6 +127,7 @@ export class DatabaseStorage implements IStorage {
         category: "Imobilização",
         videoUrl: "https://www.youtube.com/watch?v=1F1h1g1j1k1",
         userId: null,
+        beltLevel: yellowBelt,
       },
       {
         name: "Shiho Nage (Four Directions Throw)",
@@ -125,6 +135,7 @@ export class DatabaseStorage implements IStorage {
         category: "Projeção",
         videoUrl: "https://www.youtube.com/watch?v=2F2h2g2j2k2",
         userId: null,
+        beltLevel: yellowBelt,
       },
       {
         name: "Irimi Nage (Entering Throw)",
@@ -132,6 +143,7 @@ export class DatabaseStorage implements IStorage {
         category: "Projeção",
         videoUrl: "https://www.youtube.com/watch?v=3F3h3g3j3k3",
         userId: null,
+        beltLevel: yellowBelt,
       },
       {
         name: "Mae-ukemi (Forward Roll)",
@@ -139,10 +151,285 @@ export class DatabaseStorage implements IStorage {
         category: "Rolamento",
         videoUrl: "https://www.youtube.com/watch?v=4F4h4g4j4k4",
         userId: null,
+        beltLevel: yellowBelt,
       },
     ];
 
-    await db.insert(movements).values(seeds);
+    const yellowBeltSeeds: (InsertMovement & { userId: null })[] = [
+      {
+        name: "Ai Hanmi - Shomen-uchi Ikkyo (omote/ura)",
+        description: null,
+        category: "imobilização",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ai Hanmi - Shomen-uchi Irimi-nage (omote/ura)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Gyaku Hanmi - Katatedori Shiho-nage (omote/ura)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Gyaku Hanmi - Ryotedori Tenchi-nage (omote/ura)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ai Hanmi - Tsuki Kote-gaeshi (ura)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ai Hanmi - Ushiro Tekubidori Kote-gaeshi (omote)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Gyaku Hanmi - Morotedori Kokyo-ho (omote)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Choku Zuki",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Kaeshi Zuki",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ushiro Zuki",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Tsuki Guedan Gaeshi",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Tsuki Joodan Gaeshi",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Shomen-Uti Komi",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Renzoku-Uti Komi",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Men-Uti Guedan Gaeshi",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Men-Uti Ushiro Zuki",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Gyaku Yokomen Ushiro Zuki",
+        description: null,
+        category: "armas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Kaiten",
+        description: "Virar-se girando o quadril.",
+        category: "esquivas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Tenkai Ashi",
+        description: "O mesmo que Kaiten.",
+        category: "esquivas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Tenkan",
+        description: "Girar o corpo por trás utilizando o pé da frente como pivô.",
+        category: "esquivas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Irimi",
+        description: "Entrada; passo à frente.",
+        category: "esquivas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Irimi Tenkan",
+        description: "Um passo seguido de um Tenkan.",
+        category: "esquivas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Tenshin",
+        description: "Dar um passo para o lado e recuar o pé da frente na diagonal.",
+        category: "esquivas",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Mae Kaiten Ukemi",
+        description: "Rolamento frontal.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ushiro Mae Kaiten Ukemi",
+        description: "Rolamento frontal saindo de costas.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ushiro Katen Ukemi",
+        description: "Rolamento para trás.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Variação de Ushiro Mae Kaeten Ukemi",
+        description: "Sai de costas com o ombro invertido.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ushiro Yoko Ukemi",
+        description: "Queda para trás com rolamento lateral.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Variação de Ushiro Yoko Ukemi",
+        description: "Mesma queda de Yoko terminando deitado.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Mae Yoko Ukemi",
+        description: "Rolamento frontal terminando sentado.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ushiro Mae Yoko Ukemi",
+        description: "Como o Mae Yoko Ukemi, só que saindo de costas.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ushiro Hanten Ukemi",
+        description: "Queda para trás batendo os dois braços com as duas pernas para cima, levantando para o lado.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ushiro Otoshi",
+        description: "Queda na qual o uke é pego no contra-pé.",
+        category: "rolamento",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+    ];
+
+    const seeds = [
+      ...(existingRows.length === 0 ? initialSeeds : []),
+      ...yellowBeltSeeds,
+    ].filter(seed => !globalNames.has(seed.name));
+
+    if (seeds.length > 0) {
+      await db.insert(movements).values(seeds);
+    }
   }
 }
 
