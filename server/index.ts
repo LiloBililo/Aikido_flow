@@ -10,6 +10,7 @@ import passport from "./auth";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { serverMessage } from "./locale";
 
 const app = express();
 const httpServer = createServer(app);
@@ -99,11 +100,10 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
+    console.error("Unhandled request error", err);
+    res.status(status).json({ message: serverMessage(req, "api.internalError") });
     throw err;
   });
 

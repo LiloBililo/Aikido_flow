@@ -1,9 +1,11 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { DayPicker } from "react-day-picker"
+import { enUS, ptBR } from "date-fns/locale"
 
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
+import { useTranslation } from "@/lib/i18n"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
@@ -13,9 +15,16 @@ function Calendar({
   showOutsideDays = true,
   ...props
 }: CalendarProps) {
+  const { locale, t } = useTranslation()
+
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      locale={locale === "pt" ? ptBR : enUS}
+      labels={{
+        labelNext: () => t("calendar.nextMonth"),
+        labelPrevious: () => t("calendar.previousMonth"),
+      }}
       className={cn("p-3", className)}
       classNames={{
         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",

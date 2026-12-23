@@ -13,6 +13,7 @@ import ReactPlayer from "react-player";
 import { motion, AnimatePresence } from "framer-motion";
 import { type MovementSummary } from "@shared/schema";
 import { DEFAULT_BELT_LEVELS } from "@shared/belt-levels";
+import { translateBeltLevel, useTranslation } from "@/lib/i18n";
 
 type TrainingState = "setup" | "announcing" | "delay" | "playing" | "waiting";
 type VoiceTake = "1" | "2";
@@ -43,6 +44,7 @@ const movementAudio: Record<string, Record<VoiceTake, string>> = {
 export default function Training() {
   const [, setLocation] = useLocation();
   const { data: movements } = useMovements();
+  const { locale, t } = useTranslation();
   const beltLevels = Array.from(new Set([
     ...DEFAULT_BELT_LEVELS,
     ...(movements?.map(movement => movement.beltLevel) ?? []),
@@ -245,8 +247,8 @@ export default function Training() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-2xl font-display font-bold text-primary sm:text-3xl">Configuração de Treino</h1>
-              <p className="text-muted-foreground">Configure sua sessão e selecione as técnicas.</p>
+              <h1 className="text-2xl font-display font-bold text-primary sm:text-3xl">{t("training.title")}</h1>
+              <p className="text-muted-foreground">{t("training.subtitle")}</p>
             </div>
           </div>
           <Button 
@@ -256,7 +258,7 @@ export default function Training() {
             onClick={startSession}
           >
             <PlayCircle className="w-5 h-5 mr-2" />
-            Começar Treino ({selectedIds.length})
+            {t("training.start", { count: selectedIds.length })}
           </Button>
         </div>
 
@@ -271,7 +273,7 @@ export default function Training() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <Label>Atraso após o nome (segundos)</Label>
+                  <Label>{t("training.delay")}</Label>
                   <span className="font-mono font-bold text-primary">{delay}s</span>
                 </div>
                 <Slider 
@@ -284,21 +286,19 @@ export default function Training() {
               </div>
 
               <div className="flex items-center justify-between">
-                <Label htmlFor="random">Ordem Aleatória</Label>
+                <Label htmlFor="random">{t("training.random")}</Label>
                 <Switch id="random" checked={isRandom} onCheckedChange={setIsRandom} />
               </div>
 
               <div className="flex items-center justify-between">
-                <Label htmlFor="loop">Repetir Playlist</Label>
+                <Label htmlFor="loop">{t("training.loop")}</Label>
                 <Switch id="loop" checked={isAutoLoop} onCheckedChange={setIsAutoLoop} />
               </div>
 
               <div className="space-y-3 border-t pt-4">
                 <div>
-                  <Label>Voz das técnicas</Label>
-                  <p className="text-xs text-muted-foreground">
-                    Escolha a gravação usada para cada movimento.
-                  </p>
+                  <Label>{t("training.voiceSettings")}</Label>
+                  <p className="text-xs text-muted-foreground">{t("training.voiceHelp")}</p>
                 </div>
                 <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
                   {movements?.filter(movement => movementAudio[movement.name]).map(movement => (
@@ -320,8 +320,8 @@ export default function Training() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="1">Voz 1</SelectItem>
-                          <SelectItem value="2">Voz 2</SelectItem>
+                          <SelectItem value="1">{t("training.voiceOne")}</SelectItem>
+                          <SelectItem value="2">{t("training.voiceTwo")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -331,11 +331,11 @@ export default function Training() {
 
               <div className="pt-4 border-t">
                 <div className="flex justify-between mb-2">
-                  <span className="text-sm font-medium">Seleção Rápida</span>
+                  <span className="text-sm font-medium">{t("training.quickSelection")}</span>
                 </div>
                 <div className="flex gap-2 flex-wrap">
-                  <Button variant="outline" size="sm" onClick={() => setSelectedIds(movements?.map(m => m.id) || [])}>Todos</Button>
-                  <Button variant="outline" size="sm" onClick={() => setSelectedIds([])}>Nenhum</Button>
+                  <Button variant="outline" size="sm" onClick={() => setSelectedIds(movements?.map(m => m.id) || [])}>{t("common.all")}</Button>
+                  <Button variant="outline" size="sm" onClick={() => setSelectedIds([])}>{t("common.none")}</Button>
                   {beltLevels.map(level => (
                     <Button 
                       key={level}
@@ -347,7 +347,7 @@ export default function Training() {
                         setSelectedIds(prev => Array.from(new Set([...prev, ...ids])));
                       }}
                     >
-                      {level}
+                      {translateBeltLevel(level, locale)}
                     </Button>
                   ))}
                 </div>
@@ -381,15 +381,15 @@ export default function Training() {
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Button variant="ghost" onClick={stopSession} className="shrink-0 px-2 text-muted-foreground hover:text-destructive sm:px-4">
             <StopCircle className="h-5 w-5 sm:mr-2" />
-            <span className="hidden sm:inline">Encerrar Sessão</span>
-            <span className="sm:hidden">Encerrar</span>
+            <span className="hidden sm:inline">{t("training.endSession")}</span>
+            <span className="sm:hidden">{t("training.endShort")}</span>
           </Button>
           <div className="h-6 w-px shrink-0 bg-border" />
           <span className="whitespace-nowrap font-mono text-xs text-muted-foreground sm:text-sm">
             {currentIndex + 1} / {queue.length}
           </span>
         </div>
-        <div className="truncate text-right text-xs font-bold uppercase tracking-wider text-primary sm:text-sm sm:tracking-widest">Modo de Treino</div>
+        <div className="truncate text-right text-xs font-bold uppercase tracking-wider text-primary sm:text-sm sm:tracking-widest">{t("training.mode")}</div>
       </div>
 
       {/* Main Content Area */}
@@ -408,7 +408,7 @@ export default function Training() {
               exit={{ opacity: 0, scale: 1.1 }}
               className="relative z-10 max-w-2xl space-y-4 px-2 text-center sm:space-y-6"
             >
-              <h2 className="text-sm uppercase tracking-[0.15em] text-muted-foreground sm:text-xl sm:tracking-[0.2em]">Próxima Técnica</h2>
+              <h2 className="text-sm uppercase tracking-[0.15em] text-muted-foreground sm:text-xl sm:tracking-[0.2em]">{t("training.nextTechnique")}</h2>
               <h1 className="break-words text-3xl font-display font-bold leading-tight text-primary sm:text-5xl md:text-7xl">
                 {currentMovement?.name}
               </h1>
@@ -429,7 +429,7 @@ export default function Training() {
               <div className="text-7xl font-mono font-bold tabular-nums text-primary/20 sm:text-9xl">
                 {timeLeft}
               </div>
-              <p className="text-muted-foreground mt-4 font-medium uppercase tracking-widest">Prepare-se</p>
+              <p className="text-muted-foreground mt-4 font-medium uppercase tracking-widest">{t("training.getReady")}</p>
             </motion.div>
           )}
 
@@ -441,7 +441,7 @@ export default function Training() {
               className="relative z-10 aspect-video max-h-full w-full max-w-5xl overflow-hidden rounded-lg bg-black shadow-2xl ring-1 ring-white/10 sm:rounded-xl"
             >
               <ReactPlayer
-                url={currentMovement.videoUrl || ""}
+                src={currentMovement.videoUrl || ""}
                 width="100%"
                 height="100%"
                 playing={true}
@@ -455,7 +455,7 @@ export default function Training() {
 
       {/* Control Bar */}
       <div className="flex min-h-20 items-center justify-center gap-4 border-t border-border bg-white px-3 pb-[env(safe-area-inset-bottom)] sm:min-h-24 sm:gap-6 sm:px-6">
-        <Button size="icon" variant="outline" className="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" onClick={previousMovement}>
+        <Button size="icon" variant="outline" className="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" onClick={previousMovement} aria-label={t("training.previous")}>
           <SkipBack className="w-5 h-5" />
         </Button>
         
@@ -463,11 +463,12 @@ export default function Training() {
           size="icon" 
           className={`h-14 w-14 shrink-0 rounded-full shadow-xl transition-all sm:h-16 sm:w-16 ${isPlaying ? 'bg-primary' : 'bg-accent'}`}
           onClick={() => setIsPlaying(!isPlaying)}
+          aria-label={isPlaying ? t("training.pause") : t("training.resume")}
         >
           {isPlaying ? <Pause className="w-8 h-8" /> : <Play className="w-8 h-8 ml-1" />}
         </Button>
 
-        <Button size="icon" variant="outline" className="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" onClick={nextMovement}>
+        <Button size="icon" variant="outline" className="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" onClick={nextMovement} aria-label={t("training.next")}>
           <SkipForward className="w-5 h-5" />
         </Button>
       </div>

@@ -15,6 +15,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { type CreateMovementInput } from "@shared/routes";
 import { type MovementSummary } from "@shared/schema";
 import { DEFAULT_BELT_LEVELS, NEW_BELT_LEVEL_VALUE } from "@shared/belt-levels";
+import {
+  translateBeltLevel,
+  translateMovementCategory,
+  useTranslation,
+} from "@/lib/i18n";
 
 const MAX_VOICE_RECORDING_BYTES = 3 * 1024 * 1024;
 const VOICE_RECORDING_DURATION_MS = 30_000;
@@ -49,6 +54,7 @@ export default function Library() {
   const updateMutation = useUpdateMovement();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { locale, t } = useTranslation();
 
   const [search, setSearch] = useState("");
   const [filterBeltLevel, setFilterBeltLevel] = useState<string>("all");
@@ -145,8 +151,8 @@ export default function Library() {
   const startVoiceRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       toast({
-        title: "Gravação indisponível",
-        description: "Este navegador não oferece suporte à gravação de áudio.",
+        title: t("library.recordUnsupported"),
+        description: t("library.recordUnsupportedDescription"),
         variant: "destructive",
       });
       return;
@@ -195,8 +201,8 @@ export default function Library() {
         if (voice.size > MAX_VOICE_RECORDING_BYTES) {
           setRecordedVoice(null);
           toast({
-            title: "Gravação muito grande",
-            description: "A gravação deve ter no máximo 3 MB. Tente novamente.",
+            title: t("library.recordingTooLarge"),
+            description: t("library.recordingTooLargeDescription"),
             variant: "destructive",
           });
         } else if (voice.size > 0) {
@@ -208,13 +214,14 @@ export default function Library() {
       recordingTimeoutRef.current = window.setTimeout(() => {
         if (recorder.state === "recording") recorder.stop();
       }, VOICE_RECORDING_DURATION_MS);
-    } catch (error) {
+    } catch {
       mediaStreamRef.current?.getTracks().forEach(track => track.stop());
       mediaStreamRef.current = null;
-      const message = error instanceof Error
-        ? error.message
-        : "Permita o acesso ao microfone e tente novamente.";
-      toast({ title: "Não foi possível iniciar a gravação", description: message, variant: "destructive" });
+      toast({
+        title: t("library.recordStartFailed"),
+        description: t("library.recordStartFailedDescription"),
+        variant: "destructive",
+      });
     } finally {
       if (requestId === recordingRequestRef.current) {
         setIsStartingVoiceRecording(false);
@@ -243,8 +250,8 @@ export default function Library() {
       const selectedBeltLevel = isCreatingBeltLevel ? newBeltLevel.trim() : formData.beltLevel;
       if (!selectedBeltLevel) {
         toast({
-          title: "Graduação obrigatória",
-          description: "Selecione uma faixa ou informe o nome do novo nível.",
+          title: t("library.requiredBelt"),
+          description: t("library.requiredBeltDescription"),
           variant: "destructive",
         });
         return;
@@ -259,7 +266,7 @@ export default function Library() {
       };
       if (recordedVoice) {
         const mimeType = VOICE_AUDIO_MIME_TYPES.find(type => recordedVoice.type.startsWith(type));
-        if (!mimeType) throw new Error("Formato da gravação não compatível.");
+        if (!mimeType) throw new Error(t("library.unsupportedRecordingFormat"));
         input.voiceAudioBase64 = await encodeAudioBlob(recordedVoice);
         input.voiceAudioMimeType = mimeType;
       }
@@ -282,14 +289,17 @@ export default function Library() {
       setIsCreatingBeltLevel(false);
       setNewBeltLevel("");
       toast({
-        title: editingMovement ? "Movimento atualizado" : "Movimento criado",
+        title: editingMovement ? t("library.updateSuccess") : t("library.createSuccess"),
         description: editingMovement
-          ? "As alterações foram salvas."
-          : "Seu movimento foi adicionado à biblioteca.",
+          ? t("library.updateSuccessDescription")
+          : t("library.createSuccessDescription"),
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Falha ao salvar movimento.";
-      toast({ title: "Erro", description: message, variant: "destructive" });
+      toast({
+        title: t("common.error"),
+        description: error instanceof Error ? error.message : t("library.saveFailed"),
+        variant: "destructive",
+      });
     }
   };
 
@@ -309,13 +319,19 @@ export default function Library() {
   };
 
   const handleDelete = async (id: number) => {
-    if (confirm("Tem certeza que deseja excluir este movimento?")) {
+    if (confirm(t("library.deleteConfirm"))) {
       try {
         await deleteMutation.mutateAsync(id);
-        toast({ title: "Excluído", description: "Movimento removido." });
+        toast({
+          title: t("library.deleteSuccess"),
+          description: t("library.deleteSuccessDescription"),
+        });
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Falha ao excluir.";
-        toast({ title: "Erro", description: message, variant: "destructive" });
+        toast({
+          title: t("common.error"),
+          description: error instanceof Error ? error.message : t("library.deleteFailed"),
+          variant: "destructive",
+        });
       }
     }
   };
@@ -325,8 +341,8 @@ export default function Library() {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-primary">Biblioteca de Movimentos</h1>
-          <p className="text-muted-foreground mt-1">Explore e domine as técnicas do Aikido.</p>
+          <h1 className="text-3xl font-display font-bold text-primary">{t("library.title")}</h1>
+          <p className="text-muted-foreground mt-1">{t("library.subtitle")}</p>
         </div>
         
         {user && (
@@ -349,26 +365,26 @@ export default function Library() {
             <DialogTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20">
                 <Plus className="w-4 h-4 mr-2" />
-                Adicionar Movimento
+                {t("library.add")}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>
-                  {editingMovement ? "Editar Movimento" : "Adicionar Novo Movimento"}
+                  {editingMovement ? t("library.edit") : t("library.addTitle")}
                 </DialogTitle>
               </DialogHeader>
               <div className="max-h-[calc(100dvh-8rem)] space-y-4 overflow-y-auto py-2 sm:py-4">
                 <div className="space-y-2">
-                  <Label>Nome</Label>
+                  <Label>{t("library.name")}</Label>
                   <Input 
                     value={formData.name} 
                     onChange={e => setFormData({...formData, name: e.target.value})}
-                    placeholder="ex: Ikkyo Omote"
+                    placeholder={t("library.namePlaceholder")}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Categoria</Label>
+                  <Label>{t("library.category")}</Label>
                   <Select 
                     value={formData.category} 
                     onValueChange={val => setFormData({...formData, category: val})}
@@ -378,13 +394,15 @@ export default function Library() {
                     </SelectTrigger>
                     <SelectContent>
                       {categories.map(c => (
-                        <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>
+                        <SelectItem key={c} value={c} className="capitalize">
+                          {translateMovementCategory(c, locale)}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Faixa / nível</Label>
+                  <Label>{t("library.belt")}</Label>
                   <Select
                     value={isCreatingBeltLevel ? NEW_BELT_LEVEL_VALUE : formData.beltLevel}
                     onValueChange={value => {
@@ -399,41 +417,41 @@ export default function Library() {
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione a faixa" />
+                      <SelectValue placeholder={t("library.selectBelt")} />
                     </SelectTrigger>
                     <SelectContent>
                       {beltLevels.map(level => (
-                        <SelectItem key={level} value={level}>{level}</SelectItem>
+                        <SelectItem key={level} value={level}>
+                          {translateBeltLevel(level, locale)}
+                        </SelectItem>
                       ))}
-                      <SelectItem value={NEW_BELT_LEVEL_VALUE}>Criar novo nível...</SelectItem>
+                      <SelectItem value={NEW_BELT_LEVEL_VALUE}>{t("library.createBelt")}</SelectItem>
                     </SelectContent>
                   </Select>
                   {isCreatingBeltLevel && (
                     <Input
                       value={newBeltLevel}
                       onChange={event => setNewBeltLevel(event.target.value)}
-                      placeholder="Ex.: Faixa azul (2º kyu)"
-                      aria-label="Nome do novo nível"
+                      placeholder={t("library.newBeltPlaceholder")}
+                      aria-label={t("library.newBeltLabel")}
                       maxLength={80}
                     />
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label>URL do Vídeo</Label>
+                  <Label>{t("library.videoUrl")}</Label>
                   <Input 
                     value={formData.videoUrl} 
                     onChange={e => setFormData({...formData, videoUrl: e.target.value})}
-                    placeholder="YouTube, Vimeo ou URL do arquivo"
+                    placeholder={t("library.videoPlaceholder")}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Gravação do nome do movimento (opcional)</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Grave até 30 segundos. A gravação será usada como anúncio no treino.
-                  </p>
+                  <Label>{t("library.voice")}</Label>
+                  <p className="text-sm text-muted-foreground">{t("library.voiceHelp")}</p>
                   {editingMovement?.voiceAudioUrl && !recordedVoice && (
                     <audio
-                      aria-label="Gravação atual da voz"
+                      aria-label={t("library.currentRecording")}
                       controls
                       src={editingMovement.voiceAudioUrl}
                       className="w-full"
@@ -443,7 +461,7 @@ export default function Library() {
                     {isRecordingVoice ? (
                       <Button type="button" variant="destructive" onClick={stopVoiceRecording}>
                         <Square className="h-4 w-4" />
-                        Parar gravação
+                        {t("library.stopRecording")}
                       </Button>
                     ) : (
                       <Button
@@ -458,20 +476,20 @@ export default function Library() {
                       >
                         <Mic className="h-4 w-4" />
                         {isStartingVoiceRecording
-                          ? "Aguardando microfone..."
-                          : recordedVoice ? "Gravar novamente" : "Gravar voz"}
+                          ? t("library.waitingForMicrophone")
+                          : recordedVoice ? t("library.recordAgain") : t("library.recordVoice")}
                       </Button>
                     )}
                     {recordedVoice && !isRecordingVoice && (
                       <Button type="button" variant="ghost" onClick={discardVoiceRecording}>
                         <Trash2 className="h-4 w-4" />
-                        Descartar
+                        {t("library.discardRecording")}
                       </Button>
                     )}
                   </div>
                   {voicePreviewUrl && !isRecordingVoice && (
                     <audio
-                      aria-label="Prévia da gravação da voz"
+                      aria-label={t("library.previewRecording")}
                       controls
                       src={voicePreviewUrl}
                       className="w-full"
@@ -479,11 +497,11 @@ export default function Library() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label>Descrição</Label>
+                  <Label>{t("library.description")}</Label>
                   <Textarea 
                     value={formData.description} 
                     onChange={e => setFormData({...formData, description: e.target.value})}
-                    placeholder="Pontos chave e detalhes..."
+                    placeholder={t("library.descriptionPlaceholder")}
                   />
                 </div>
                 <Button 
@@ -499,8 +517,8 @@ export default function Library() {
                   }
                 >
                   {createMutation.isPending || updateMutation.isPending
-                    ? "Salvando..."
-                    : editingMovement ? "Salvar alterações" : "Salvar Movimento"}
+                    ? t("library.saving")
+                    : editingMovement ? t("library.saveChanges") : t("common.save")}
                 </Button>
               </div>
             </DialogContent>
@@ -514,7 +532,7 @@ export default function Library() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
             className="pl-9 bg-secondary/30 border-none focus-visible:ring-1"
-            placeholder="Buscar movimentos..." 
+            placeholder={t("library.search")}
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -527,7 +545,7 @@ export default function Library() {
             onClick={() => setFilterBeltLevel("all")}
             className="rounded-full"
           >
-            Todos
+            {t("common.all")}
           </Button>
           {beltLevels.map(level => (
             <Button
@@ -537,7 +555,7 @@ export default function Library() {
               onClick={() => setFilterBeltLevel(level)}
               className="rounded-full whitespace-nowrap"
             >
-              {level}
+              {translateBeltLevel(level, locale)}
             </Button>
           ))}
         </div>
@@ -574,8 +592,8 @@ export default function Library() {
               <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                 <Search className="w-8 h-8 opacity-50" />
               </div>
-              <p className="text-lg font-medium">Nenhum movimento encontrado</p>
-              <p className="text-sm">Tente ajustar seus filtros ou adicionar um novo movimento.</p>
+              <p className="text-lg font-medium">{t("library.noResults.title")}</p>
+              <p className="text-sm">{t("library.noResults.description")}</p>
             </div>
           )}
         </div>
@@ -584,11 +602,11 @@ export default function Library() {
       {/* Video Modal */}
       <Dialog open={!!activeVideo} onOpenChange={(open) => !open && setActiveVideo(null)}>
         <DialogContent className="sm:max-w-4xl p-0 overflow-hidden bg-black border-none">
-          <DialogTitle className="sr-only">Video Player</DialogTitle>
+          <DialogTitle className="sr-only">{t("library.videoPlayer")}</DialogTitle>
           <div className="aspect-video w-full">
             {activeVideo && (
-              <ReactPlayer 
-                url={activeVideo} 
+              <ReactPlayer
+                src={activeVideo}
                 width="100%" 
                 height="100%" 
                 controls 

@@ -1,10 +1,13 @@
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import type { User } from "@shared/schema";
+import { useTranslation } from "@/lib/i18n";
+import { localizedFetch } from "@/lib/api";
 
 async function fetchUser(): Promise<User | null> {
   try {
-    const response = await fetch("/api/auth/user", {
+    const response = await localizedFetch("/api/auth/user", {
       credentials: "include",
     });
 
@@ -32,6 +35,7 @@ async function logout(): Promise<void> {
 export function useAuth() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  const { setLocale } = useTranslation();
   
   const { data: user, isLoading } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
@@ -39,6 +43,10 @@ export function useAuth() {
     retry: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
+
+  useEffect(() => {
+    if (user) setLocale(user.preferredLocale);
+  }, [setLocale, user?.preferredLocale]);
 
   const logoutMutation = useMutation({
     mutationFn: logout,

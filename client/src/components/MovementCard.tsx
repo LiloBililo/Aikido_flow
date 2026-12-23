@@ -4,6 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  translateBeltLevel,
+  translateMovementCategory,
+  translateMovementDescription,
+  useTranslation,
+} from "@/lib/i18n";
 
 interface MovementCardProps {
   movement: MovementSummary;
@@ -25,6 +31,7 @@ export function MovementCard({
   onToggleSelect 
 }: MovementCardProps) {
   const { user } = useAuth();
+  const { locale, t } = useTranslation();
   const isOwner = user && movement.userId === user.id;
 
   return (
@@ -41,10 +48,10 @@ export function MovementCard({
       <div className="p-5">
         <div className="flex flex-wrap justify-between items-start gap-2 mb-3">
           <Badge variant="outline" className="text-[10px] font-semibold">
-            {movement.beltLevel}
+            {translateBeltLevel(movement.beltLevel, locale)}
           </Badge>
           <Badge variant="outline" className="uppercase tracking-wider text-[10px] font-semibold bg-secondary/50">
-            {movement.category}
+            {translateMovementCategory(movement.category, locale)}
           </Badge>
           {movement.videoUrl && (
             <div className="p-1 rounded-full bg-primary/10 text-primary">
@@ -58,7 +65,9 @@ export function MovementCard({
         </h3>
         
         <p className="text-sm text-muted-foreground line-clamp-2 mb-4 h-10">
-          {movement.description || "No description provided."}
+          {movement.description
+            ? translateMovementDescription(movement.description, locale)
+            : t("movement.noDescription")}
         </p>
 
         <div className="flex items-center justify-between mt-auto gap-2">
@@ -73,6 +82,8 @@ export function MovementCard({
             <Button 
               size="sm" 
               className="w-full bg-primary/90 hover:bg-primary text-xs font-semibold shadow-sm"
+              aria-label={t("movement.watchVideo")}
+              title={t("movement.watchVideo")}
               onClick={(e) => {
                 e.stopPropagation();
                 onPlay(movement);
@@ -89,6 +100,8 @@ export function MovementCard({
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-muted-foreground hover:text-primary"
+                aria-label={t("movement.edit")}
+                title={t("movement.edit")}
                 onClick={(e) => {
                   e.stopPropagation();
                   onEdit?.(movement);
@@ -100,6 +113,8 @@ export function MovementCard({
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                aria-label={t("movement.delete")}
+                title={t("movement.delete")}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete?.(movement.id);

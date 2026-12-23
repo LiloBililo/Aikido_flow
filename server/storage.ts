@@ -8,6 +8,7 @@ import {
   type MovementSummary,
   type InsertMovement,
 } from "@shared/schema";
+import type { Locale } from "@shared/locale";
 import { eq, or, isNull, and } from "drizzle-orm";
 
 export interface IStorage {
@@ -15,6 +16,7 @@ export interface IStorage {
   getUserById(id: number): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUserLocale(id: number, locale: Locale): Promise<User | undefined>;
 
   // Movements
   getMovements(userId?: number): Promise<MovementSummary[]>;
@@ -49,6 +51,15 @@ export class DatabaseStorage implements IStorage {
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async updateUserLocale(id: number, locale: Locale): Promise<User | undefined> {
+    const [user] = await db
+      .update(users)
+      .set({ preferredLocale: locale })
+      .where(eq(users.id, id))
+      .returning();
     return user;
   }
 

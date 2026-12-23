@@ -1,18 +1,21 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Library, User, Menu, X, LogOut, Sword } from "lucide-react";
+import { Activity, Library, User, Menu, LogOut, Sword, Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useTranslation } from "@/lib/i18n";
 
 export function Navigation() {
   const [location] = useLocation();
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   const navItems = [
-    { href: "/library", label: "Biblioteca", icon: Library },
-    { href: "/training", label: "Treino", icon: Activity },
+    { href: "/library", label: t("nav.library"), icon: Library },
+    { href: "/training", label: t("nav.training"), icon: Activity },
+    ...(user ? [{ href: "/settings", label: t("nav.settings"), icon: SettingsIcon }] : []),
   ];
 
   const NavContent = () => (
@@ -23,7 +26,7 @@ export function Navigation() {
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-primary">AIKIDO FLOW</h1>
-          <p className="text-xs text-muted-foreground uppercase tracking-widest">Maestria em Movimento</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-widest">{t("nav.motto")}</p>
         </div>
       </div>
 
@@ -55,10 +58,10 @@ export function Navigation() {
           <div className="space-y-4">
             <div className="flex items-center gap-3 px-4">
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold border border-primary/20">
-                {user.firstName?.[0] || user.email?.[0] || "U"}
+                {user.firstName?.[0] || user.email?.[0] || t("common.user")[0]}
               </div>
               <div className="overflow-hidden">
-                <p className="font-semibold truncate">{user.firstName || "User"}</p>
+                <p className="font-semibold truncate">{user.firstName || t("common.user")}</p>
                 <p className="text-xs text-muted-foreground truncate">{user.email}</p>
               </div>
             </div>
@@ -68,7 +71,7 @@ export function Navigation() {
               onClick={() => logout()}
             >
               <LogOut className="w-4 h-4 mr-2" />
-              Sair
+              {t("nav.signOut")}
             </Button>
           </div>
         ) : (
@@ -78,7 +81,7 @@ export function Navigation() {
                 className="w-full bg-primary hover:bg-primary/90"
               >
                 <User className="w-4 h-4 mr-2" />
-                Entrar / Cadastrar
+                {t("nav.signInOrSignUp")}
               </Button>
             </Link>
           </div>
@@ -102,7 +105,7 @@ export function Navigation() {
         </div>
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" aria-label={t("nav.openMenu")}>
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>

@@ -11,6 +11,8 @@ import Library from "@/pages/Library";
 import Training from "@/pages/Training";
 import Login from "@/pages/Login";
 import SignUp from "@/pages/SignUp";
+import Settings from "@/pages/Settings";
+import { LanguageProvider } from "@/lib/i18n";
 
 function Router() {
   const [location] = useLocation();
@@ -33,6 +35,9 @@ function Router() {
             <Route path="/training">
               {() => <ProtectedRoute component={Training} />}
             </Route>
+            <Route path="/settings">
+              {() => <ProtectedRoute component={Settings} />}
+            </Route>
             <Route component={NotFound} />
           </Switch>
         </div>
@@ -45,8 +50,10 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <Router />
+        <LanguageProvider>
+          <Toaster />
+          <Router />
+        </LanguageProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

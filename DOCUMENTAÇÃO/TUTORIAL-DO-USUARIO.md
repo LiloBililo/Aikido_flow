@@ -1,0 +1,167 @@
+# Tutorial do Aikido Flow
+
+O Aikido Flow ajuda você a estudar e treinar Aikido. Nele você consulta movimentos, cadastra os seus e faz treinos em que o aplicativo diz em voz alta qual técnica executar.
+
+```mermaid
+flowchart LR
+    A["1. Crie<br/>sua conta"] --> B["2. Conheça a<br/>Biblioteca"]
+    B --> C["3. Adicione seus<br/>movimentos"]
+    C --> D["4. Monte<br/>o treino"]
+    D --> E["5. Treine"]
+```
+
+O passo 3 é opcional: o aplicativo já vem com movimentos da faixa amarela.
+
+**Neste tutorial**
+
+1. [Criar a conta e entrar](#1-criar-a-conta-e-entrar)
+2. [Usar o menu](#2-usar-o-menu)
+3. [Consultar a Biblioteca](#3-consultar-a-biblioteca)
+4. [Adicionar um movimento](#4-adicionar-um-movimento)
+5. [Editar ou excluir](#5-editar-ou-excluir)
+6. [Preparar o treino](#6-preparar-o-treino)
+7. [Fazer o treino](#7-fazer-o-treino)
+8. [Mudar o idioma](#8-mudar-o-idioma)
+9. [Resolver problemas](#9-resolver-problemas)
+
+## 1. Criar a conta e entrar
+
+**Primeiro acesso**
+
+1. Na página inicial, clique em **Entrar**.
+2. Clique em **Cadastre-se**.
+3. Preencha e-mail e senha. Nome e sobrenome são opcionais.
+4. Clique em **Criar conta**.
+
+Você já entra automaticamente e volta à página inicial.
+
+> Guarde bem a sua senha: ainda não existe a opção "Esqueci minha senha".
+
+**Próximos acessos:** clique em **Entrar**, informe e-mail e senha e confirme. O aplicativo lembra de você por até 30 dias sem uso.
+
+## 2. Usar o menu
+
+- **No computador:** o menu fica à esquerda.
+- **No celular:** toque no ícone de três linhas, no alto à direita.
+
+| Opção | Para que serve |
+|---|---|
+| **Biblioteca** | Ver e cadastrar movimentos |
+| **Treino** | Montar e iniciar uma sessão |
+| **Configurações** | Mudar o idioma |
+
+A tela de Treino não tem menu. Use a seta no alto à esquerda para voltar à página inicial.
+
+## 3. Consultar a Biblioteca
+
+Cada cartão mostra a faixa, a categoria, o nome e uma descrição do movimento.
+
+- **Buscar:** digite parte do nome em **Buscar movimentos...**
+- **Filtrar:** clique em uma faixa. Para ver tudo de novo, clique em **Todos**.
+- **Assistir:** clique em **Watch Video** nos cartões que têm o ícone de câmera. Sem esse ícone, o movimento não tem vídeo e o botão não faz nada.
+
+As faixas roxa e verde começam vazias. Elas são preenchidas com os movimentos que você cadastrar.
+
+## 4. Adicionar um movimento
+
+1. Na **Biblioteca**, clique em **Adicionar Movimento**.
+2. Preencha os campos:
+
+| Campo | Como preencher |
+|---|---|
+| **Nome** | Obrigatório. Exemplo: *Ikkyo Omote* |
+| **Categoria** | Escolha na lista |
+| **Faixa / nível** | Escolha na lista ou use **Criar novo nível...** |
+| **URL do vídeo** | Opcional. Cole um link do YouTube, do Vimeo ou de um arquivo de vídeo |
+| **Gravação do nome** | Opcional. Veja abaixo |
+| **Descrição** | Opcional. Anote os pontos importantes |
+
+3. Clique em **Salvar**.
+
+Os movimentos que você cadastra aparecem somente na sua conta.
+
+### Gravar o nome com a sua voz
+
+A gravação será tocada quando o movimento for anunciado no treino.
+
+1. Clique em **Gravar voz** e permita o uso do microfone.
+2. Diga o nome do movimento. O limite é de 30 segundos.
+3. Clique em **Parar gravação**.
+4. Ouça o resultado. Se quiser, use **Gravar novamente** ou **Descartar**.
+5. Salve o movimento para guardar a gravação.
+
+## 5. Editar ou excluir
+
+Nos movimentos que você criou, o cartão mostra dois ícones:
+
+- **Lápis:** abre o movimento para edição. Clique em **Salvar alterações** ao terminar.
+- **Lixeira:** exclui o movimento após a sua confirmação. Não é possível desfazer.
+
+Os movimentos que já vêm no aplicativo não podem ser alterados nem excluídos.
+
+## 6. Preparar o treino
+
+1. Abra **Treino**.
+2. Clique nos cartões dos movimentos que deseja treinar. Clique de novo para desmarcar.
+3. Ajuste a sessão:
+
+| Opção | O que faz |
+|---|---|
+| **Atraso após o nome** | Tempo da contagem depois do anúncio, de 1 a 10 segundos |
+| **Ordem aleatória** | Sorteia a ordem dos movimentos |
+| **Repetir playlist** | Recomeça a lista quando ela termina |
+| **Voz das técnicas** | Escolhe entre Voz 1 e Voz 2 nos movimentos disponíveis |
+
+4. Clique em **Começar Treino**. O número no botão mostra quantos movimentos foram escolhidos.
+
+**Seleção rápida:** **Todos** marca tudo, **Nenhum** desmarca tudo, e cada faixa acrescenta seus movimentos aos já marcados. Para treinar uma só faixa, clique em **Nenhum** e depois na faixa.
+
+## 7. Fazer o treino
+
+```mermaid
+flowchart LR
+    A["Ouça o nome<br/>da técnica"] --> B["Prepare-se durante<br/>a contagem"]
+    B --> C["Execute<br/>a técnica"]
+    C --> D["Toque em<br/>Próximo"]
+    D --> A
+```
+
+Quando o movimento tem vídeo, ele aparece após a contagem, e o treino avança sozinho quando o vídeo termina. **Sem vídeo, a área fica preta: execute a técnica e toque em Próximo.**
+
+| Botão | O que faz |
+|---|---|
+| Seta para a esquerda | Volta ao movimento anterior |
+| Botão central | Pausa ou retoma o anúncio e a contagem |
+| Seta para a direita | Vai para o próximo movimento |
+| **Encerrar sessão** | Termina e volta à preparação do treino |
+
+No alto da tela, um contador como **3 / 10** mostra em que ponto da lista você está. Para pausar um vídeo, use os controles do próprio vídeo.
+
+**Sugestão para o primeiro treino:** escolha 5 movimentos, use 5 segundos de atraso e desligue **Repetir playlist**.
+
+> Treine em um espaço livre e seguro. Pratique quedas, rolamentos e armas com a orientação do seu instrutor.
+
+## 8. Mudar o idioma
+
+1. Abra **Configurações** no menu.
+2. Em **Idioma**, escolha **Português** ou **English**.
+
+A mudança é imediata e vale também nos seus outros aparelhos, na próxima vez que o aplicativo for carregado. Os nomes e as descrições que você escreveu não são traduzidos.
+
+## 9. Resolver problemas
+
+| Problema | O que fazer |
+|---|---|
+| "E-mail ou senha inválidos." | Confira os dados e se a tecla Caps Lock está desligada |
+| "Já existe uma conta com este e-mail." | Use **Entrar** em vez de criar outra conta |
+| Fui levado para a tela de login | Entre novamente e abra a página desejada pelo menu |
+| Não ouço o anúncio | Aumente o volume e verifique se a aba do navegador está sem som |
+| A gravação não começa | Permita o microfone nas configurações do navegador e tente de novo |
+| "Gravação muito grande" | Grave novamente, dizendo apenas o nome do movimento |
+| Não encontro um movimento | Apague a busca e clique em **Todos** |
+| O treino parou em uma tela preta | Toque em **Próximo** |
+
+### Limitações da versão atual
+
+- **Alguns vídeos dos movimentos que já vêm no aplicativo podem não abrir.** O treino por voz continua funcionando; avance com **Próximo**.
+- **O botão Sair pode mostrar "Página não encontrada" e manter a sua conta aberta.** Em um computador compartilhado, use uma janela anônima e feche todas as janelas anônimas ao terminar. Se já entrou em uma janela comum, apague os cookies deste site no navegador.

@@ -1,8 +1,11 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sword, Activity, Library } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export default function Home() {
+  const { t } = useTranslation();
+
   return (
     <div className="relative flex min-h-[calc(100dvh-6rem)] flex-col items-center justify-center overflow-hidden p-4 text-center sm:p-6 md:min-h-[calc(100dvh-4rem)]">
       {/* Abstract Background Shapes */}
@@ -15,36 +18,36 @@ export default function Home() {
         </div>
         
         <h1 className="text-4xl font-display font-bold leading-tight tracking-tight text-primary sm:text-5xl md:text-7xl">
-          Domine seu <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">Flow</span>
+          {t("home.titlePrefix")} <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70">{t("home.flow")}</span>
         </h1>
         
         <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground sm:text-xl">
-          Seu companheiro pessoal de dojo de Aikido. Construa sua biblioteca, organize seu treino e aperfeiçoe sua forma através da repetição focada.
+          {t("home.description")}
         </p>
 
         <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row sm:gap-4 sm:pt-8">
           <Link href="/login">
             <Button size="lg" className="h-12 w-full rounded-xl px-5 text-base shadow-lg shadow-primary/20 transition-all hover:-translate-y-1 sm:h-14 sm:w-auto sm:px-8 sm:text-lg">
-              Login
+              {t("home.login")}
             </Button>
           </Link>
           <Link href="/library">
             <Button size="lg" className="h-12 w-full rounded-xl px-5 text-base shadow-lg shadow-primary/20 transition-all hover:-translate-y-1 sm:h-14 sm:w-auto sm:px-8 sm:text-lg">
               <Library className="w-5 h-5 mr-2" />
-              Gerenciar Biblioteca
+              {t("home.manageLibrary")}
             </Button>
           </Link>
           <Link href="/training">
             <Button size="lg" variant="outline" className="h-12 w-full rounded-xl border-2 px-5 text-base transition-all hover:-translate-y-1 hover:bg-secondary sm:h-14 sm:w-auto sm:px-8 sm:text-lg">
               <Activity className="w-5 h-5 mr-2" />
-              Começar Treino
+              {t("home.startTraining")}
             </Button>
           </Link>
         </div>
       </div>
 
       <footer className="z-10 mt-8 text-xs text-muted-foreground/50 sm:absolute sm:bottom-6 sm:mt-0 sm:text-sm">
-        AIKIDO FLOW • MAESTRIA EM MOVIMENTO
+        {t("home.footer")}
       </footer>
     </div>
   );

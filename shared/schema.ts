@@ -1,6 +1,7 @@
 import { pgTable, text, serial, integer, boolean, customType } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { SUPPORTED_LOCALES, type Locale } from "./locale";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType: () => "bytea",
@@ -12,6 +13,7 @@ export const users = pgTable("users", {
   password: text("password").notNull(),
   firstName: text("first_name"),
   lastName: text("last_name"),
+  preferredLocale: text("preferred_locale").$type<Locale>().notNull().default("pt"),
 });
 
 export const movements = pgTable("movements", {
@@ -29,7 +31,9 @@ export const movements = pgTable("movements", {
     .default("Faixa amarela (5º kyu)"),
 });
 
-export const insertUserSchema = createInsertSchema(users);
+export const insertUserSchema = createInsertSchema(users).extend({
+  preferredLocale: z.enum(SUPPORTED_LOCALES).default("pt"),
+});
 export const insertMovementSchema = createInsertSchema(movements).omit({ 
   id: true,
   userId: true,

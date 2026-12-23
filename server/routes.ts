@@ -4,7 +4,18 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import passport from "./auth";
 import bcrypt from "bcrypt";
-import { users } from "@shared/schema";
+import { users, type User } from "@shared/schema";
+import { SUPPORTED_LOCALES } from "@shared/locale";
+import { getRequestLocale, serverMessage } from "./locale";
+
+function publicUser(user: User) {
+  const { password: _password, ...safeUser } = user;
+  return safeUser;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+}
 
 export async function registerRoutes(
   app: Express
@@ -12,53 +23,102 @@ export async function registerRoutes(
 
   // === Auth Routes ===
 
-  app.post('/api/auth/login', passport.authenticate('local'), (req, res) => {
-    res.json(req.user);
+  app.post("/api/auth/login", (req, res, next) => {
+    passport.authenticate("local", (error: unknown, user: User | false) => {
+      if (error) {
+        console.error("Login failed", error);
+        return res.status(500).json({ message: serverMessage(req, "api.internalError") });
+      }
+      if (!user) {
+        return res.status(401).json({ message: serverMessage(req, "auth.invalidCredentials") });
+      }
+
+      req.logIn(user, loginError => {
+        if (loginError) {
+          console.error("Unable to create login session", loginError);
+          return res.status(500).json({ message: serverMessage(req, "api.internalError") });
+        }
+        return res.json(publicUser(user));
+      });
+    })(req, res, next);
   });
 
-  app.post('/api/auth/signup', async (req, res, next) => {
+  app.post("/api/auth/signup", async (req, res, next) => {
     try {
       const { email, password, firstName, lastName } = req.body;
       const hashedPassword = await bcrypt.hash(password, 10);
-      const user = await storage.createUser({ email, password: hashedPassword, firstName, lastName });
+      const user = await storage.createUser({
+        email,
+        password: hashedPassword,
+        firstName,
+        lastName,
+        preferredLocale: getRequestLocale(req),
+      });
       req.login(user, (err) => {
         if (err) return next(err);
-        res.status(201).json(user);
+        res.status(201).json(publicUser(user));
       });
     } catch (err) {
-      res.status(500).json({ message: "Error creating user" });
+      if (isUniqueViolation(err)) {
+        return res.status(409).json({
+          message: serverMessage(req, "auth.emailAlreadyExists"),
+        });
+      }
+      console.error("Unable to create account", err);
+      return res.status(500).json({ message: serverMessage(req, "auth.signupFailed") });
     }
   });
 
-
-  app.get('/api/auth/user', (req, res) => {
+  app.get("/api/auth/user", (req, res) => {
     if (req.isAuthenticated()) {
-      res.json(req.user);
+      return res.json(publicUser(req.user as User));
     } else {
-      res.status(401).json({ message: 'Unauthorized' });
+      return res.status(401).json({ message: serverMessage(req, "auth.unauthorized") });
     }
   });
 
-  app.post('/api/logout', (req, res) => {
-    req.logout((err) => {
-        if (err) {
-            return res.status(500).json({ message: "Error logging out" });
-        }
-        res.redirect('/');
+  app.patch("/api/auth/language", async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: serverMessage(req, "auth.unauthorized") });
+    }
+
+    const parsed = z.object({ locale: z.enum(SUPPORTED_LOCALES) }).safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: serverMessage(req, "api.invalidInput") });
+    }
+
+    try {
+      const user = await storage.updateUserLocale((req.user as User).id, parsed.data.locale);
+      if (!user) {
+        return res.status(404).json({ message: serverMessage(req, "auth.unauthorized") });
+      }
+      return res.json({ locale: user.preferredLocale });
+    } catch (error) {
+      console.error("Unable to save user language", error);
+      return res.status(500).json({ message: serverMessage(req, "auth.languageUpdateFailed") });
+    }
+  });
+
+  app.post("/api/logout", (req, res) => {
+    req.logout(error => {
+      if (error) {
+        return res.status(500).json({ message: serverMessage(req, "auth.logoutFailed") });
+      }
+      return res.redirect("/");
     });
-});
+  });
 
 
   // === Movements Routes ===
 
   app.get("/api/movements/:id/audio", async (req, res) => {
     if (!req.isAuthenticated()) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: serverMessage(req, "auth.unauthorized") });
     }
 
     const movementId = Number(req.params.id);
     if (!Number.isInteger(movementId)) {
-      return res.status(404).json({ message: "Audio not found" });
+      return res.status(404).json({ message: serverMessage(req, "movement.audioNotFound") });
     }
 
     try {
@@ -70,14 +130,15 @@ export async function registerRoutes(
         !movement.audioData ||
         !movement.audioMimeType
       ) {
-        return res.status(404).json({ message: "Audio not found" });
+        return res.status(404).json({ message: serverMessage(req, "movement.audioNotFound") });
       }
 
       res.setHeader("Content-Type", movement.audioMimeType);
       res.setHeader("Cache-Control", "private, no-store");
       return res.send(movement.audioData);
     } catch (error) {
-      return res.status(500).json({ message: "Unable to load movement audio" });
+      console.error("Unable to load movement audio", error);
+      return res.status(500).json({ message: serverMessage(req, "movement.audioLoadFailed") });
     }
   });
 
@@ -88,14 +149,15 @@ export async function registerRoutes(
         const movements = await storage.getMovements(userId);
         res.json(movements);
     } catch (e) {
-        res.status(500).json({ message: "Internal Server Error" });
+        console.error("Unable to load movements", e);
+        res.status(500).json({ message: serverMessage(req, "movement.listFailed") });
     }
   });
 
   // Create Movement
   app.post(api.movements.create.path, async (req, res) => {
     if (!req.isAuthenticated()) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: serverMessage(req, "auth.unauthorized") });
     }
     
     try {
@@ -112,7 +174,7 @@ export async function registerRoutes(
 
       if (audioData && audioData.length > 3 * 1024 * 1024) {
         return res.status(400).json({
-          message: "Voice recording must be no larger than 3 MB",
+          message: serverMessage(req, "movement.audioTooLarge"),
           field: "voiceAudioBase64",
         });
       }
@@ -139,45 +201,46 @@ export async function registerRoutes(
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({
-          message: err.errors[0].message,
+          message: serverMessage(req, "api.invalidInput"),
           field: err.errors[0].path.join('.'),
         });
       }
-      res.status(500).json({ message: "Internal Server Error" });
+      console.error("Unable to create movement", err);
+      return res.status(500).json({ message: serverMessage(req, "movement.createFailed") });
     }
   });
 
   // Delete Movement
   app.delete(api.movements.delete.path, async (req, res) => {
     if (!req.isAuthenticated()) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: serverMessage(req, "auth.unauthorized") });
     }
 
     const movementId = Number(req.params.id);
     if (!Number.isInteger(movementId) || movementId < 1) {
-      return res.status(404).json({ message: "Movement not found" });
+      return res.status(404).json({ message: serverMessage(req, "movement.notFound") });
     }
 
     try {
       const deleted = await storage.deleteMovement(movementId, (req.user as any).id);
       if (!deleted) {
-        return res.status(404).json({ message: "Movement not found" });
+        return res.status(404).json({ message: serverMessage(req, "movement.notFound") });
       }
       return res.status(204).end();
     } catch (error) {
       console.error("Failed to delete movement", error);
-      return res.status(500).json({ message: "Unable to delete movement" });
+      return res.status(500).json({ message: serverMessage(req, "movement.deleteFailed") });
     }
   });
     
   app.patch(api.movements.update.path, async (req, res) => {
     if (!req.isAuthenticated()) {
-      return res.status(401).json({ message: "Unauthorized" });
+      return res.status(401).json({ message: serverMessage(req, "auth.unauthorized") });
     }
 
     const movementId = Number(req.params.id);
     if (!Number.isInteger(movementId) || movementId < 1) {
-      return res.status(404).json({ message: "Movement not found" });
+      return res.status(404).json({ message: serverMessage(req, "movement.notFound") });
     }
 
     try {
@@ -193,7 +256,7 @@ export async function registerRoutes(
 
       if (audioData && audioData.length > 3 * 1024 * 1024) {
         return res.status(400).json({
-          message: "Voice recording must be no larger than 3 MB",
+          message: serverMessage(req, "movement.audioTooLarge"),
           field: "voiceAudioBase64",
         });
       }
@@ -209,7 +272,7 @@ export async function registerRoutes(
         },
       );
       if (!updatedMovement) {
-        return res.status(404).json({ message: "Movement not found" });
+        return res.status(404).json({ message: serverMessage(req, "movement.notFound") });
       }
 
       return res.json({
@@ -228,12 +291,12 @@ export async function registerRoutes(
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({
-          message: error.errors[0].message,
+          message: serverMessage(req, "api.invalidInput"),
           field: error.errors[0].path.join("."),
         });
       }
       console.error("Failed to update movement", error);
-      return res.status(500).json({ message: "Unable to update movement" });
+      return res.status(500).json({ message: serverMessage(req, "movement.updateFailed") });
     }
   });
 

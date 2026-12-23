@@ -1,0 +1,165 @@
+# 2. Páginas e navegação
+
+[Voltar ao índice](README.md)
+
+## Mapa das páginas
+
+```mermaid
+flowchart TD
+    HOME["Início<br/>/"]
+    LOGIN["Entrar<br/>/login"]
+    SIGNUP["Criar conta<br/>/signup"]
+    LIB["Biblioteca<br/>/library"]
+    TRAIN["Treino<br/>/training"]
+    SET["Configurações<br/>/settings"]
+    NF["Página não encontrada<br/>qualquer outro endereço"]
+
+    HOME -->|"Entrar"| LOGIN
+    HOME -->|"Gerenciar Biblioteca"| LIB
+    HOME -->|"Começar Treino"| TRAIN
+    LOGIN <-->|"Cadastre-se / Entrar"| SIGNUP
+    LOGIN -->|"login correto"| HOME
+    SIGNUP -->|"conta criada"| HOME
+    LIB <-->|"menu"| SET
+    LIB -->|"menu"| TRAIN
+    SET -->|"menu"| TRAIN
+    TRAIN -->|"seta de voltar"| HOME
+
+    classDef publica fill:#e3f2fd,stroke:#1565c0,color:#0d2b45
+    classDef protegida fill:#fff3e0,stroke:#e65100,color:#4a2100
+    class HOME,LOGIN,SIGNUP,NF publica
+    class LIB,TRAIN,SET protegida
+```
+
+Azul: página pública. Laranja: exige login.
+
+O menu também aparece no Início e em "Página não encontrada", com acesso à Biblioteca, ao Treino e, para quem entrou, às Configurações. Ele não aparece em Entrar, Criar conta e Treino. O menu não tem um link para o Início.
+
+## Resumo das páginas
+
+| Página | Endereço | Exige login | Menu | Arquivo |
+|---|---|:---:|:---:|---|
+| Início | `/` | Não | Sim | [Home.tsx](../client/src/pages/Home.tsx) |
+| Entrar | `/login` | Não | Não | [Login.tsx](../client/src/pages/Login.tsx) |
+| Criar conta | `/signup` | Não | Não | [SignUp.tsx](../client/src/pages/SignUp.tsx) |
+| Biblioteca | `/library` | Sim | Sim | [Library.tsx](../client/src/pages/Library.tsx) |
+| Treino | `/training` | Sim | Não | [Training.tsx](../client/src/pages/Training.tsx) |
+| Configurações | `/settings` | Sim | Sim | [Settings.tsx](../client/src/pages/Settings.tsx) |
+| Não encontrada | outros | Não | Sim | [not-found.tsx](../client/src/pages/not-found.tsx) |
+
+## Acesso às páginas protegidas
+
+```mermaid
+flowchart TD
+    A["Usuário abre Biblioteca,<br/>Treino ou Configurações"] --> B["ProtectedRoute consulta<br/>o usuário atual"]
+    B --> C{"Resposta recebida?"}
+    C -->|"ainda não"| D["Mostra 'Carregando...'"]
+    D --> C
+    C -->|"sim"| E{"Está autenticado?"}
+    E -->|"sim"| F["Mostra a página"]
+    E -->|"não"| G["Vai para Entrar"]
+    G -->|"após o login"| H["Vai para o Início"]
+```
+
+Depois do login, o usuário sempre vai para o Início, e não para a página que tentou abrir.
+
+## Componentes e dados de cada página
+
+```mermaid
+flowchart LR
+    subgraph PAGINAS["Páginas"]
+        LOGIN["Entrar"]
+        SIGNUP["Criar conta"]
+        SET["Configurações"]
+        LIB["Biblioteca"]
+        TRAIN["Treino"]
+    end
+    subgraph COMUNS["Componentes e hooks"]
+        CARD["MovementCard"]
+        MOV["use-movements"]
+        AUTH["use-auth"]
+    end
+    subgraph API["API"]
+        AAUTH["/api/auth/*"]
+        AMOV["/api/movements"]
+    end
+
+    LOGIN --> AAUTH
+    SIGNUP --> AAUTH
+    SET --> AAUTH
+    LIB --> CARD
+    TRAIN --> CARD
+    LIB --> MOV
+    LIB --> AUTH
+    TRAIN --> MOV
+    CARD --> AUTH
+    MOV --> AMOV
+    AUTH --> AAUTH
+```
+
+Biblioteca e Treino usam a mesma lista em cache. Por isso, um movimento criado na Biblioteca aparece também no Treino.
+
+## Biblioteca
+
+```mermaid
+flowchart TD
+    LISTA["Lista de movimentos"]
+    LISTA --> BUSCA["Busca por nome<br/>e filtro por faixa"]
+    BUSCA --> LISTA
+    LISTA -->|"Adicionar Movimento"| FORM["Janela de cadastro"]
+    LISTA -->|"lápis, só do próprio usuário"| FORM
+    FORM -->|"salvar"| LISTA
+    LISTA -->|"lixeira, só do próprio usuário"| CONF{"Confirma a exclusão?"}
+    CONF -->|"sim ou não"| LISTA
+    LISTA -->|"Watch Video, se houver link"| VIDEO["Janela de vídeo"]
+    VIDEO -->|"fechar"| LISTA
+```
+
+## Treino
+
+A página tem uma tela de configuração e uma tela de sessão, ambas no endereço `/training`. O diagrama usa os nomes dos estados presentes no código.
+
+```mermaid
+stateDiagram-v2
+    [*] --> setup
+    setup --> announcing: Começar Treino
+    announcing --> delay: Anúncio termina
+    delay --> playing: Contagem chega a zero
+    playing --> announcing: Vídeo termina ou Próximo
+    announcing --> announcing: Próximo ou Anterior
+    delay --> announcing: Próximo ou Anterior
+    playing --> announcing: Anterior
+    playing --> setup: Fim da lista sem repetição
+    announcing --> setup: Encerrar
+    delay --> setup: Encerrar
+    playing --> setup: Encerrar
+
+    setup: setup - configuração
+    announcing: announcing - nome em voz alta
+    delay: delay - contagem regressiva
+    playing: playing - área do vídeo
+```
+
+Detalhes importantes:
+
+- O avanço automático depende do fim do vídeo. Em um movimento sem vídeo, a sessão fica em `playing` até o usuário tocar em Próximo.
+- Na última técnica, Próximo volta à primeira se a repetição estiver ligada; caso contrário, encerra a sessão.
+- Pausar interrompe a gravação e a contagem. O vídeo tem controles próprios.
+- As escolhas da sessão não são salvas ao sair da página.
+
+### Origem da voz do anúncio
+
+```mermaid
+flowchart TD
+    A{"O movimento tem<br/>gravação do usuário?"}
+    A -->|"sim"| B["Toca a gravação"]
+    A -->|"não"| C{"É um dos 5 movimentos<br/>com áudio incluído?"}
+    C -->|"sim"| D["Toca Voz 1 ou Voz 2"]
+    C -->|"não"| E["Voz sintetizada<br/>do navegador"]
+    B -->|"falha"| E
+    D -->|"falha"| E
+```
+
+## Idioma
+
+A interface começa em português. Ao entrar, vale o idioma salvo na conta. A troca é feita em Configurações, gravada no banco e também no navegador (`localStorage`).

@@ -5,11 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { localizedFetch } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 
 export default function SignUp() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
@@ -23,7 +26,7 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/auth/signup", {
+      const response = await localizedFetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
@@ -33,8 +36,8 @@ export default function SignUp() {
       if (!response.ok) {
         const error = await response.json();
         toast({
-          title: "Sign up failed",
-          description: error.message || "Unable to create account",
+          title: t("auth.signup.failed"),
+          description: error.message || t("error.generic"),
           variant: "destructive",
         });
         return;
@@ -44,16 +47,15 @@ export default function SignUp() {
       queryClient.setQueryData(["/api/auth/user"], user);
 
       toast({
-        title: "Account created",
-        description: "Welcome to Aikido Flow!",
+        title: t("auth.signup.success"),
+        description: t("auth.signup.welcome"),
       });
 
       setLocation("/");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "An unexpected error occurred";
       toast({
-        title: "Error",
-        description: message,
+        title: t("common.error"),
+        description: error instanceof Error ? error.message : t("error.unexpected"),
         variant: "destructive",
       });
     } finally {
@@ -65,30 +67,30 @@ export default function SignUp() {
     <div className="flex min-h-dvh items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Sign Up</CardTitle>
-          <CardDescription>Create your Aikido Flow account</CardDescription>
+          <CardTitle>{t("auth.signup.title")}</CardTitle>
+          <CardDescription>{t("auth.signup.subtitle")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="firstName" className="block text-sm font-medium mb-1">
-                  First Name
+                  {t("auth.firstName")}
                 </label>
                 <Input
                   id="firstName"
-                  placeholder="John"
+                  placeholder={t("auth.firstNamePlaceholder")}
                   value={formData.firstName}
                   onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
                 />
               </div>
               <div>
                 <label htmlFor="lastName" className="block text-sm font-medium mb-1">
-                  Last Name
+                  {t("auth.lastName")}
                 </label>
                 <Input
                   id="lastName"
-                  placeholder="Doe"
+                  placeholder={t("auth.lastNamePlaceholder")}
                   value={formData.lastName}
                   onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                 />
@@ -96,12 +98,12 @@ export default function SignUp() {
             </div>
             <div>
               <label htmlFor="email" className="block text-sm font-medium mb-1">
-                Email
+                {t("auth.email")}
               </label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t("auth.emailPlaceholder")}
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required
@@ -109,7 +111,7 @@ export default function SignUp() {
             </div>
             <div>
               <label htmlFor="password" className="block text-sm font-medium mb-1">
-                Password
+                {t("auth.password")}
               </label>
               <Input
                 id="password"
@@ -121,16 +123,16 @@ export default function SignUp() {
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Creating account..." : "Sign up"}
+              {loading ? t("auth.signup.submitting") : t("auth.signup.submit")}
             </Button>
           </form>
           <div className="mt-4 text-center text-sm">
-            Already have an account?{" "}
+            {t("auth.signup.haveAccount")}{" "}
             <button
               onClick={() => setLocation("/login")}
               className="text-primary hover:underline font-medium"
             >
-              Sign in
+              {t("auth.signup.loginLink")}
             </button>
           </div>
         </CardContent>
