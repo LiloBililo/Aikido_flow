@@ -1,5 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type CreateMovementInput, type MovementInput } from "@shared/routes";
+import {
+  api,
+  buildUrl,
+  type CreateMovementInput,
+  type UpdateMovementInput,
+} from "@shared/routes";
 
 export function useMovements() {
   return useQuery({
@@ -52,7 +57,7 @@ export function useDeleteMovement() {
         credentials: "include" 
       });
       
-      if (!res.ok) throw new Error("Failed to delete movement");
+      if (!res.ok) throw new Error(`${res.status}: Failed to delete movement`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.movements.list.path] });
@@ -63,16 +68,17 @@ export function useDeleteMovement() {
 export function useUpdateMovement() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: number } & Partial<MovementInput>) => {
+    mutationFn: async ({ id, ...updates }: { id: number } & UpdateMovementInput) => {
       const url = buildUrl(api.movements.update.path, { id });
+      const validated = api.movements.update.input.parse(updates);
       const res = await fetch(url, {
         method: api.movements.update.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
+        body: JSON.stringify(validated),
         credentials: "include",
       });
 
-      if (!res.ok) throw new Error("Failed to update movement");
+      if (!res.ok) throw new Error(`${res.status}: Failed to update movement`);
       return api.movements.update.responses[200].parse(await res.json());
     },
     onSuccess: () => {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { insertMovementSchema, movements, type MovementSummary } from './schema';
+import { insertMovementSchema, type MovementSummary } from './schema';
 
-const createMovementInputSchema = insertMovementSchema.extend({
+const movementInputSchema = insertMovementSchema.extend({
   beltLevel: z.string().trim().min(1).max(80),
   voiceAudioBase64: z
     .string()
@@ -15,7 +15,17 @@ const createMovementInputSchema = insertMovementSchema.extend({
     "audio/mpeg",
     "audio/wav",
   ]).optional(),
-}).superRefine((input, context) => {
+});
+
+type MovementAudioInput = {
+  voiceAudioBase64?: string;
+  voiceAudioMimeType?: "audio/webm" | "audio/ogg" | "audio/mp4" | "audio/mpeg" | "audio/wav";
+};
+
+function validateMovementAudioPair(
+  input: MovementAudioInput,
+  context: z.RefinementCtx,
+) {
   if (Boolean(input.voiceAudioBase64) !== Boolean(input.voiceAudioMimeType)) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
@@ -23,9 +33,13 @@ const createMovementInputSchema = insertMovementSchema.extend({
       path: ["voiceAudioBase64"],
     });
   }
-});
+}
+
+const createMovementInputSchema = movementInputSchema.superRefine(validateMovementAudioPair);
+const updateMovementInputSchema = movementInputSchema.partial().superRefine(validateMovementAudioPair);
 
 export type CreateMovementInput = z.infer<typeof createMovementInputSchema>;
+export type UpdateMovementInput = z.infer<typeof updateMovementInputSchema>;
 
 export const errorSchemas = {
   validation: z.object({
@@ -75,9 +89,10 @@ export const api = {
     update: {
       method: 'PATCH' as const,
       path: '/api/movements/:id',
-      input: insertMovementSchema.partial(),
+      input: updateMovementInputSchema,
       responses: {
-        200: z.custom<typeof movements.$inferSelect>(),
+        200: z.custom<MovementSummary>(),
+        400: errorSchemas.validation,
         404: errorSchemas.notFound,
         401: errorSchemas.unauthorized,
       },

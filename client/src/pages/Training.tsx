@@ -64,8 +64,9 @@ export default function Training() {
   const [timeLeft, setTimeLeft] = useState(0);
 
   // Refs for timers
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const countdownRemainingRef = useRef<number | null>(null);
 
   // Helper to shuffle array
   const shuffle = <T,>(array: T[]): T[] => {
@@ -91,6 +92,7 @@ export default function Training() {
     
     setQueue(trainingQueue);
     setCurrentIndex(0);
+    countdownRemainingRef.current = null;
     setState("announcing");
     setIsPlaying(true);
     setCurrentMovement(trainingQueue[0]);
@@ -99,7 +101,9 @@ export default function Training() {
   const stopSession = () => {
     setState("setup");
     setIsPlaying(false);
-    if (timerRef.current) clearTimeout(timerRef.current);
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    countdownRemainingRef.current = null;
     window.speechSynthesis.cancel();
     audioRef.current?.pause();
     audioRef.current = null;
@@ -111,6 +115,7 @@ export default function Training() {
   };
 
   const nextMovement = () => {
+    countdownRemainingRef.current = null;
     if (currentIndex + 1 < queue.length) {
       setCurrentIndex(prev => prev + 1);
       setCurrentMovement(queue[currentIndex + 1]);
@@ -128,6 +133,7 @@ export default function Training() {
 
   const previousMovement = () => {
     if (currentIndex > 0) {
+      countdownRemainingRef.current = null;
       setCurrentIndex(prev => prev - 1);
       setCurrentMovement(queue[currentIndex - 1]);
       setState("announcing");
@@ -136,7 +142,14 @@ export default function Training() {
 
   // State Machine Effect
   useEffect(() => {
+    if (state !== "delay") {
+      countdownRemainingRef.current = null;
+    }
     if (!isPlaying || !currentMovement) return;
+
+    let countdownStartedAt: number | null = null;
+    let countdownStartingRemaining = 0;
+    let countdownCompleted = false;
 
     const runStep = async () => {
       if (state === "announcing") {
@@ -167,19 +180,28 @@ export default function Training() {
         }
       } 
       else if (state === "delay") {
-        // Countdown
-        setTimeLeft(delay);
-        const interval = setInterval(() => {
-          setTimeLeft(prev => {
-            if (prev <= 1) {
-              clearInterval(interval);
-              setState("playing");
-              return 0;
-            }
-            return prev - 1;
-          });
-        }, 1000);
-        timerRef.current = interval as unknown as NodeJS.Timeout; // Type assertion for strict mode
+        countdownStartingRemaining = countdownRemainingRef.current ?? delay;
+        const startedAt = Date.now();
+        countdownStartedAt = startedAt;
+        countdownRemainingRef.current = countdownStartingRemaining;
+        setTimeLeft(Math.ceil(countdownStartingRemaining));
+
+        timerRef.current = setInterval(() => {
+          const remainingSeconds = Math.max(
+            0,
+            countdownStartingRemaining - (Date.now() - startedAt) / 1000,
+          );
+          countdownRemainingRef.current = remainingSeconds;
+          setTimeLeft(Math.ceil(remainingSeconds));
+
+          if (remainingSeconds <= 0) {
+            countdownCompleted = true;
+            countdownRemainingRef.current = null;
+            if (timerRef.current) clearInterval(timerRef.current);
+            timerRef.current = null;
+            setState("playing");
+          }
+        }, 100);
       }
     };
 
@@ -187,6 +209,13 @@ export default function Training() {
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      timerRef.current = null;
+      if (state === "delay" && countdownStartedAt !== null && !countdownCompleted) {
+        countdownRemainingRef.current = Math.max(
+          0,
+          countdownStartingRemaining - (Date.now() - countdownStartedAt) / 1000,
+        );
+      }
       if (audioRef.current) {
         audioRef.current.onended = null;
         audioRef.current.onerror = null;

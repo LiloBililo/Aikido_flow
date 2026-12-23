@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import ReactPlayer from "react-player";
 import { motion, AnimatePresence } from "framer-motion";
 import { type CreateMovementInput } from "@shared/routes";
+import { type MovementSummary } from "@shared/schema";
 import { DEFAULT_BELT_LEVELS, NEW_BELT_LEVEL_VALUE } from "@shared/belt-levels";
 
 const MAX_VOICE_RECORDING_BYTES = 3 * 1024 * 1024;
@@ -52,6 +53,7 @@ export default function Library() {
   const [search, setSearch] = useState("");
   const [filterBeltLevel, setFilterBeltLevel] = useState<string>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [editingMovement, setEditingMovement] = useState<MovementSummary | null>(null);
   const [isCreatingBeltLevel, setIsCreatingBeltLevel] = useState(false);
   const [newBeltLevel, setNewBeltLevel] = useState("");
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
@@ -236,7 +238,7 @@ export default function Library() {
     return matchesSearch && matchesBeltLevel;
   });
 
-  const handleCreate = async () => {
+  const handleSaveMovement = async () => {
     try {
       const selectedBeltLevel = isCreatingBeltLevel ? newBeltLevel.trim() : formData.beltLevel;
       if (!selectedBeltLevel) {
@@ -248,7 +250,13 @@ export default function Library() {
         return;
       }
 
-      const input: CreateMovementInput = { ...formData, beltLevel: selectedBeltLevel };
+      const input: CreateMovementInput = {
+        ...formData,
+        name: formData.name.trim(),
+        description: formData.description.trim() || null,
+        videoUrl: formData.videoUrl.trim() || null,
+        beltLevel: selectedBeltLevel,
+      };
       if (recordedVoice) {
         const mimeType = VOICE_AUDIO_MIME_TYPES.find(type => recordedVoice.type.startsWith(type));
         if (!mimeType) throw new Error("Formato da gravação não compatível.");
@@ -256,8 +264,13 @@ export default function Library() {
         input.voiceAudioMimeType = mimeType;
       }
 
-      await createMutation.mutateAsync(input);
+      if (editingMovement) {
+        await updateMutation.mutateAsync({ id: editingMovement.id, ...input });
+      } else {
+        await createMutation.mutateAsync(input);
+      }
       setIsCreateOpen(false);
+      setEditingMovement(null);
       discardVoiceRecording();
       setFormData({
         name: "",
@@ -268,11 +281,31 @@ export default function Library() {
       });
       setIsCreatingBeltLevel(false);
       setNewBeltLevel("");
-      toast({ title: "Movimento Criado", description: "Seu movimento foi adicionado à biblioteca." });
+      toast({
+        title: editingMovement ? "Movimento atualizado" : "Movimento criado",
+        description: editingMovement
+          ? "As alterações foram salvas."
+          : "Seu movimento foi adicionado à biblioteca.",
+      });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Falha ao criar movimento.";
+      const message = error instanceof Error ? error.message : "Falha ao salvar movimento.";
       toast({ title: "Erro", description: message, variant: "destructive" });
     }
+  };
+
+  const handleEdit = (movement: MovementSummary) => {
+    discardVoiceRecording();
+    setEditingMovement(movement);
+    setFormData({
+      name: movement.name,
+      description: movement.description ?? "",
+      category: movement.category,
+      videoUrl: movement.videoUrl ?? "",
+      beltLevel: movement.beltLevel,
+    });
+    setIsCreatingBeltLevel(false);
+    setNewBeltLevel("");
+    setIsCreateOpen(true);
   };
 
   const handleDelete = async (id: number) => {
@@ -299,7 +332,19 @@ export default function Library() {
         {user && (
           <Dialog open={isCreateOpen} onOpenChange={open => {
             setIsCreateOpen(open);
-            if (!open) discardVoiceRecording();
+            if (!open) {
+              discardVoiceRecording();
+              setEditingMovement(null);
+              setFormData({
+                name: "",
+                description: "",
+                category: "fundacional",
+                videoUrl: "",
+                beltLevel: DEFAULT_BELT_LEVELS[0],
+              });
+              setIsCreatingBeltLevel(false);
+              setNewBeltLevel("");
+            }
           }}>
             <DialogTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20">
@@ -309,7 +354,9 @@ export default function Library() {
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Adicionar Novo Movimento</DialogTitle>
+                <DialogTitle>
+                  {editingMovement ? "Editar Movimento" : "Adicionar Novo Movimento"}
+                </DialogTitle>
               </DialogHeader>
               <div className="max-h-[calc(100dvh-8rem)] space-y-4 overflow-y-auto py-2 sm:py-4">
                 <div className="space-y-2">
@@ -384,6 +431,14 @@ export default function Library() {
                   <p className="text-sm text-muted-foreground">
                     Grave até 30 segundos. A gravação será usada como anúncio no treino.
                   </p>
+                  {editingMovement?.voiceAudioUrl && !recordedVoice && (
+                    <audio
+                      aria-label="Gravação atual da voz"
+                      controls
+                      src={editingMovement.voiceAudioUrl}
+                      className="w-full"
+                    />
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {isRecordingVoice ? (
                       <Button type="button" variant="destructive" onClick={stopVoiceRecording}>
@@ -395,7 +450,11 @@ export default function Library() {
                         type="button"
                         variant="outline"
                         onClick={startVoiceRecording}
-                        disabled={isStartingVoiceRecording || createMutation.isPending}
+                        disabled={
+                          isStartingVoiceRecording ||
+                          createMutation.isPending ||
+                          updateMutation.isPending
+                        }
                       >
                         <Mic className="h-4 w-4" />
                         {isStartingVoiceRecording
@@ -429,16 +488,19 @@ export default function Library() {
                 </div>
                 <Button 
                   className="w-full" 
-                  onClick={handleCreate}
+                  onClick={handleSaveMovement}
                   disabled={
                     createMutation.isPending ||
+                    updateMutation.isPending ||
                     isStartingVoiceRecording ||
                     isRecordingVoice ||
                     !formData.name.trim() ||
                     (isCreatingBeltLevel && !newBeltLevel.trim())
                   }
                 >
-                  {createMutation.isPending ? "Criando..." : "Salvar Movimento"}
+                  {createMutation.isPending || updateMutation.isPending
+                    ? "Salvando..."
+                    : editingMovement ? "Salvar alterações" : "Salvar Movimento"}
                 </Button>
               </div>
             </DialogContent>
@@ -501,6 +563,7 @@ export default function Library() {
                   movement={movement}
                   onPlay={(m) => setActiveVideo(m.videoUrl || null)}
                   onDelete={handleDelete}
+                  onEdit={handleEdit}
                 />
               </motion.div>
             ))}

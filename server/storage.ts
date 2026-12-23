@@ -24,7 +24,15 @@ export interface IStorage {
     audioData?: Buffer | null;
     audioMimeType?: string | null;
   }): Promise<Movement>;
-  deleteMovement(id: number, userId: number): Promise<void>;
+  updateMovement(
+    id: number,
+    userId: number,
+    updates: Partial<InsertMovement> & {
+      audioData?: Buffer;
+      audioMimeType?: string;
+    },
+  ): Promise<Movement | undefined>;
+  deleteMovement(id: number, userId: number): Promise<boolean>;
   seedMovements(): Promise<void>;
 }
 
@@ -93,11 +101,28 @@ export class DatabaseStorage implements IStorage {
     return newMovement;
   }
 
-  async deleteMovement(id: number, userId: number): Promise<void> {
-    // Only delete if it belongs to the user
-    await db
+  async updateMovement(
+    id: number,
+    userId: number,
+    updates: Partial<InsertMovement> & {
+      audioData?: Buffer;
+      audioMimeType?: string;
+    },
+  ): Promise<Movement | undefined> {
+    const [updatedMovement] = await db
+      .update(movements)
+      .set(updates)
+      .where(and(eq(movements.id, id), eq(movements.userId, userId)))
+      .returning();
+    return updatedMovement;
+  }
+
+  async deleteMovement(id: number, userId: number): Promise<boolean> {
+    const deleted = await db
       .delete(movements)
-      .where(and(eq(movements.id, id), eq(movements.userId, userId)));
+      .where(and(eq(movements.id, id), eq(movements.userId, userId)))
+      .returning({ id: movements.id });
+    return deleted.length > 0;
   }
 
   async seedMovements(): Promise<void> {
