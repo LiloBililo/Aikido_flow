@@ -2,9 +2,11 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sword, Activity, Library, Info } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function Home() {
   const { t } = useTranslation();
+  const { isAuthenticated, isLoading } = useAuth();
 
   return (
     <div className="relative flex min-h-[calc(100dvh-6rem)] flex-col items-center justify-center overflow-hidden p-4 text-center sm:p-6 sm:pb-16 md:min-h-[calc(100dvh-4rem)]">
@@ -37,11 +39,13 @@ export default function Home() {
         </div>
 
         <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row sm:gap-4 sm:pt-8">
-          <Link href="/login">
-            <Button size="lg" className="h-12 w-full rounded-xl px-5 text-base shadow-lg shadow-primary/20 transition-all hover:-translate-y-1 sm:h-14 sm:w-auto sm:px-8 sm:text-lg">
-              {t("home.login")}
-            </Button>
-          </Link>
+          {!isLoading && !isAuthenticated && (
+            <Link href="/login">
+              <Button size="lg" className="h-12 w-full rounded-xl px-5 text-base shadow-lg shadow-primary/20 transition-all hover:-translate-y-1 sm:h-14 sm:w-auto sm:px-8 sm:text-lg">
+                {t("home.login")}
+              </Button>
+            </Link>
+          )}
           <Link href="/library">
             <Button size="lg" className="h-12 w-full rounded-xl px-5 text-base shadow-lg shadow-primary/20 transition-all hover:-translate-y-1 sm:h-14 sm:w-auto sm:px-8 sm:text-lg">
               <Library className="w-5 h-5 mr-2" />

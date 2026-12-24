@@ -37,7 +37,7 @@ Você já entra automaticamente e volta à página inicial.
 
 > Guarde bem a sua senha: ainda não existe a opção "Esqueci minha senha".
 
-**Próximos acessos:** clique em **Entrar**, informe e-mail e senha e confirme. O aplicativo lembra de você por até 30 dias sem uso.
+**Próximos acessos:** clique em **Entrar**, informe e-mail e senha e confirme. O aplicativo lembra de você por até 30 dias sem uso. Enquanto estiver conectado, o botão **Entrar** não aparece na tela inicial.
 
 ## 2. Usar o menu
 
@@ -57,7 +57,7 @@ A tela de Treino não tem menu. Use a seta no alto à esquerda para voltar à p�
 Cada cartão mostra a faixa, a categoria, o nome e uma descrição do movimento.
 
 - **Buscar:** digite parte do nome em **Buscar movimentos...**
-- **Filtrar:** escolha uma faixa e/ou categoria. Os filtros podem ser combinados; clique em **Todos** no respectivo grupo para removê-lo.
+- **Filtrar:** escolha uma ou mais faixas e/ou categorias. As opções dentro de cada grupo se somam; faixa e categoria são combinadas entre si. Clique em **Todos** no grupo para limpar esse filtro.
 - **Assistir:** clique em **Watch Video** nos cartões que têm o ícone de câmera. Sem esse ícone, o movimento não tem vídeo e o botão não faz nada.
 
 As faixas roxa e verde começam vazias. Elas são preenchidas com os movimentos que você cadastrar.
@@ -116,7 +116,9 @@ Os movimentos que já vêm no aplicativo não podem ser alterados nem excluídos
 
 A voz escolhida fica guardada neste navegador. Nos movimentos que você cadastrou, o aplicativo toca a sua gravação; sem gravação, usa a voz do próprio aparelho, que pode errar a pronúncia. Para evitar isso, [grave o nome](#gravar-o-nome-com-a-sua-voz).
 
-**Seleção rápida:** **Todos** marca tudo e **Nenhum** desmarca tudo. Os filtros de faixa e categoria podem ser combinados para limitar os cartões exibidos. Use **Selecionar filtrados** para acrescentar os movimentos correspondentes aos já marcados; você também pode marcar os cartões individualmente.
+**Seleção rápida:** **Todos** marca tudo e **Nenhum** desmarca tudo. Os filtros aceitam várias faixas e categorias ao mesmo tempo. Use **Selecionar filtrados** para acrescentar os movimentos correspondentes aos já marcados; você também pode marcar os cartões individualmente.
+
+**Modo exame:** ative a opção nas configurações e escolha a faixa do exame. Todos os movimentos dessa faixa entram no treino. Você pode incluir todos os movimentos das faixas anteriores, sortear uma quantidade por faixa ou escolher manualmente essa quantidade em cada faixa. Use as setas para ordenar as faixas — inclusive as personalizadas —; essa ordem fica salva no navegador e determina quais faixas são anteriores.
 
 ## 7. Fazer o treino
 

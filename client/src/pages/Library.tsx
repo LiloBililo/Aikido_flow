@@ -58,8 +58,8 @@ export default function Library() {
   const { locale, t } = useTranslation();
 
   const [search, setSearch] = useState("");
-  const [filterBeltLevel, setFilterBeltLevel] = useState<string>("all");
-  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const [filterBeltLevels, setFilterBeltLevels] = useState<string[]>([]);
+  const [filterCategories, setFilterCategories] = useState<string[]>([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingMovement, setEditingMovement] = useState<MovementSummary | null>(null);
   const [isCreatingBeltLevel, setIsCreatingBeltLevel] = useState(false);
@@ -94,6 +94,17 @@ export default function Library() {
     ...DEFAULT_BELT_LEVELS,
     ...(movements?.map(movement => movement.beltLevel) ?? []),
   ]));
+  const toggleFilterValue = (
+    selectedValues: string[],
+    setSelectedValues: (values: string[]) => void,
+    value: string,
+  ) => {
+    setSelectedValues(
+      selectedValues.includes(value)
+        ? selectedValues.filter(selected => selected !== value)
+        : [...selectedValues, value],
+    );
+  };
 
   useEffect(() => {
     if (!recordedVoice) {
@@ -234,8 +245,8 @@ export default function Library() {
 
   const filteredMovements = movements?.filter(m => {
     const matchesSearch = m.name.toLowerCase().includes(search.toLowerCase());
-    const matchesBeltLevel = filterBeltLevel === "all" || m.beltLevel === filterBeltLevel;
-    const matchesCategory = filterCategory === "all" || m.category === filterCategory;
+    const matchesBeltLevel = filterBeltLevels.length === 0 || filterBeltLevels.includes(m.beltLevel);
+    const matchesCategory = filterCategories.length === 0 || filterCategories.includes(m.category);
     return matchesSearch && matchesBeltLevel && matchesCategory;
   });
 
@@ -536,10 +547,10 @@ export default function Library() {
             <Filter className="w-4 h-4 text-muted-foreground hidden sm:block" />
             <span className="text-xs font-medium text-muted-foreground">{t("library.belt")}</span>
             <Button
-              variant={filterBeltLevel === "all" ? "default" : "ghost"}
+              variant={filterBeltLevels.length === 0 ? "default" : "ghost"}
               size="sm"
-              aria-pressed={filterBeltLevel === "all"}
-              onClick={() => setFilterBeltLevel("all")}
+              aria-pressed={filterBeltLevels.length === 0}
+              onClick={() => setFilterBeltLevels([])}
               className="rounded-full whitespace-nowrap"
             >
               {t("common.all")}
@@ -547,10 +558,10 @@ export default function Library() {
             {beltLevels.map(level => (
               <Button
                 key={level}
-                variant={filterBeltLevel === level ? "default" : "ghost"}
+                variant={filterBeltLevels.includes(level) ? "default" : "ghost"}
                 size="sm"
-                aria-pressed={filterBeltLevel === level}
-                onClick={() => setFilterBeltLevel(level)}
+                aria-pressed={filterBeltLevels.includes(level)}
+                onClick={() => toggleFilterValue(filterBeltLevels, setFilterBeltLevels, level)}
                 className="rounded-full whitespace-nowrap"
               >
                 {translateBeltLevel(level, locale)}
@@ -561,10 +572,10 @@ export default function Library() {
             <span className="w-4" aria-hidden="true" />
             <span className="text-xs font-medium text-muted-foreground">{t("library.category")}</span>
             <Button
-              variant={filterCategory === "all" ? "default" : "ghost"}
+              variant={filterCategories.length === 0 ? "default" : "ghost"}
               size="sm"
-              aria-pressed={filterCategory === "all"}
-              onClick={() => setFilterCategory("all")}
+              aria-pressed={filterCategories.length === 0}
+              onClick={() => setFilterCategories([])}
               className="rounded-full"
             >
               {t("common.all")}
@@ -572,10 +583,10 @@ export default function Library() {
             {MOVEMENT_CATEGORIES.map(category => (
               <Button
                 key={category}
-                variant={filterCategory === category ? "default" : "ghost"}
+                variant={filterCategories.includes(category) ? "default" : "ghost"}
                 size="sm"
-                aria-pressed={filterCategory === category}
-                onClick={() => setFilterCategory(category)}
+                aria-pressed={filterCategories.includes(category)}
+                onClick={() => toggleFilterValue(filterCategories, setFilterCategories, category)}
                 className="rounded-full whitespace-nowrap"
               >
                 {translateMovementCategory(category, locale)}

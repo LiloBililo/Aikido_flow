@@ -18,6 +18,7 @@ interface MovementCardProps {
   onEdit?: (movement: MovementSummary) => void;
   isSelectable?: boolean;
   isSelected?: boolean;
+  isDisabled?: boolean;
   onToggleSelect?: (id: number) => void;
 }
 
@@ -28,6 +29,7 @@ export function MovementCard({
   onEdit,
   isSelectable,
   isSelected,
+  isDisabled,
   onToggleSelect 
 }: MovementCardProps) {
   const { user } = useAuth();
@@ -42,8 +44,10 @@ export function MovementCard({
           ? "ring-2 ring-primary border-primary bg-primary/5 shadow-md" 
           : "hover:shadow-lg hover:-translate-y-1 bg-white/60 backdrop-blur-sm"
         }
+        ${isDisabled ? "cursor-not-allowed opacity-70" : ""}
       `}
-      onClick={() => isSelectable && onToggleSelect?.(movement.id)}
+      aria-disabled={isSelectable && isDisabled ? true : undefined}
+      onClick={() => isSelectable && !isDisabled && onToggleSelect?.(movement.id)}
     >
       <div className="p-5">
         <div className="flex flex-wrap justify-between items-start gap-2 mb-3">
