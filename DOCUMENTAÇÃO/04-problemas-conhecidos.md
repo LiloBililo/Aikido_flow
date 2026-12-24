@@ -2,15 +2,13 @@
 
 [Voltar ao índice](README.md)
 
-Problemas encontrados na leitura do código em 23/12/2026. Nenhum foi corrigido nesta documentação. Eles não foram reproduzidos com a aplicação em execução.
+Problemas encontrados na leitura do código em 23/12/2026. Os itens já resolvidos estão marcados. Os demais não foram reproduzidos com a aplicação em execução.
 
 ## Afetam diretamente o usuário
 
-### 1. O botão Sair não encerra a sessão
+### 1. O botão Sair não encerra a sessão (corrigido)
 
-[use-auth.ts](../client/src/hooks/use-auth.ts) abre `/api/logout` no navegador, o que gera um `GET`. O servidor só aceita `POST` nesse endereço, então entrega a própria aplicação, que mostra "Página não encontrada". A sessão continua ativa, um risco em computadores compartilhados.
-
-**Correção:** enviar `POST` com `fetch` e só então limpar o usuário em cache e ir para o login. Limpar também a lista de movimentos, para que a próxima pessoa não veja os da conta anterior.
+A saída agora usa `POST /api/logout` e limpa os dados em cache.
 
 ### 2. Links de vídeo dos movimentos iniciais
 
@@ -18,11 +16,9 @@ Dos 5 movimentos iniciais em [storage.ts](../server/storage.ts), ao menos quatro
 
 **Correção:** conferir cada link e substituir os inválidos, também no banco já existente, pois a carga inicial não atualiza registros.
 
-### 3. O treino para em movimentos sem vídeo
+### 3. O treino para em movimentos sem vídeo (corrigido)
 
-Os 33 movimentos padrão da faixa amarela não têm vídeo. Neles, a sessão mostra uma área preta e espera o usuário tocar em Próximo.
-
-**Correção:** definir o que ocorre sem vídeo, por exemplo avançar após um tempo configurável.
+Sem vídeo, o treino passa ao próximo movimento quando a contagem acaba.
 
 ### 4. A ordem aleatória falha ao repetir a lista
 
@@ -58,8 +54,6 @@ Ao reiniciar, `nextMovement` embaralha a fila, mas anuncia o primeiro item da fi
 
 ## Ordem sugerida
 
-1. Corrigir a saída da conta.
-2. Fechar as regras do Firestore, se publicadas.
-3. Substituir os links de vídeo inválidos.
-4. Definir o avanço do treino sem vídeo.
-5. Tratar os demais itens de segurança.
+1. Fechar as regras do Firestore, se publicadas.
+2. Substituir os links de vídeo inválidos.
+3. Tratar os demais itens de segurança.

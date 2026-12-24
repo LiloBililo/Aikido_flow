@@ -1,0 +1,6 @@
+Vozes sintetizadas com Kokoro-82M (hexgrad, licença Apache 2.0).
+https://huggingface.co/hexgrad/Kokoro-82M
+
+As vozes jf_gongitsune, jf_nezumi, jf_tebukuro e jm_kumo foram treinadas com
+gravações do projeto Koniwa, licença CC BY.
+https://github.com/koniwa/koniwa

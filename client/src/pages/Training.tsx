@@ -14,6 +14,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { type MovementSummary } from "@shared/schema";
 import { DEFAULT_BELT_LEVELS } from "@shared/belt-levels";
 import { translateBeltLevel, useTranslation } from "@/lib/i18n";
+import {
+  TRAINING_VOICES,
+  createNameUtterance,
+  getMovementVoicePath,
+  getSavedTrainingVoice,
+  getVoicePreviewPath,
+  isTrainingVoice,
+  saveTrainingVoice,
+  type TrainingVoice,
+} from "@/lib/movement-voices";
 
 type TrainingState = "setup" | "announcing" | "delay" | "playing" | "waiting";
 type VoiceTake = "1" | "2";
@@ -53,6 +63,7 @@ export default function Training() {
   // Setup State
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [selectedVoices, setSelectedVoices] = useState<Record<number, VoiceTake>>({});
+  const [trainingVoice, setTrainingVoice] = useState<TrainingVoice>(getSavedTrainingVoice);
   const [delay, setDelay] = useState(3);
   const [isRandom, setIsRandom] = useState(true);
   const [isAutoLoop, setIsAutoLoop] = useState(true);
@@ -68,6 +79,7 @@ export default function Training() {
   // Refs for timers
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const countdownRemainingRef = useRef<number | null>(null);
   const nextMovementRef = useRef<() => void>(() => {});
 
@@ -87,8 +99,30 @@ export default function Training() {
     );
   };
 
+  const stopVoicePreview = () => {
+    previewAudioRef.current?.pause();
+    previewAudioRef.current = null;
+  };
+
+  const playVoicePreview = (voice: TrainingVoice) => {
+    stopVoicePreview();
+    const audio = new Audio(getVoicePreviewPath(voice));
+    previewAudioRef.current = audio;
+    audio.play().catch(error => {
+      // Pausing a preview before it starts also rejects play().
+      if (previewAudioRef.current === audio) console.warn("Voice preview failed", error);
+    });
+  };
+
+  useEffect(() => {
+    // Some browsers only load the device voices after the first request.
+    window.speechSynthesis.getVoices();
+    return stopVoicePreview;
+  }, []);
+
   const startSession = () => {
     if (selectedIds.length === 0) return;
+    stopVoicePreview();
     
     const selected = movements?.filter(m => selectedIds.includes(m.id)) || [];
     const trainingQueue = isRandom ? shuffle(selected) : selected;
@@ -159,14 +193,14 @@ export default function Training() {
       if (state === "announcing") {
         window.speechSynthesis.cancel();
         const speakMovementName = () => {
-          const utterance = new SpeechSynthesisUtterance(currentMovement.name);
-          utterance.rate = 0.9;
+          const utterance = createNameUtterance(currentMovement.name);
           utterance.onend = () => setState("delay");
           window.speechSynthesis.speak(utterance);
         };
-        const audioPath = currentMovement.voiceAudioUrl ?? movementAudio[currentMovement.name]?.[
-          selectedVoices[currentMovement.id] ?? "1"
-        ];
+        const recordedTake = selectedVoices[currentMovement.id];
+        const audioPath = currentMovement.voiceAudioUrl
+          ?? (recordedTake && movementAudio[currentMovement.name]?.[recordedTake])
+          ?? getMovementVoicePath(currentMovement.name, trainingVoice);
 
         if (audioPath) {
           const audio = new Audio(audioPath);
@@ -231,7 +265,7 @@ export default function Training() {
         audioRef.current = null;
       }
     };
-  }, [state, currentMovement, isPlaying, delay, selectedVoices]);
+  }, [state, currentMovement, isPlaying, delay, selectedVoices, trainingVoice]);
 
   // Video Ended Handler
   const handleVideoEnded = () => {
@@ -303,9 +337,45 @@ export default function Training() {
 
               <div className="space-y-3 border-t pt-4">
                 <div>
-                  <Label>{t("training.voiceSettings")}</Label>
+                  <Label htmlFor="training-voice">{t("training.voiceSettings")}</Label>
                   <p className="text-xs text-muted-foreground">{t("training.voiceHelp")}</p>
                 </div>
+                <div className="flex gap-2">
+                  <Select
+                    value={trainingVoice}
+                    onValueChange={value => {
+                      if (!isTrainingVoice(value)) return;
+                      setTrainingVoice(value);
+                      saveTrainingVoice(value);
+                      playVoicePreview(value);
+                    }}
+                  >
+                    <SelectTrigger id="training-voice">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {TRAINING_VOICES.map(voice => (
+                        <SelectItem key={voice} value={voice}>
+                          {t(`training.voice.${voice}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0"
+                    onClick={() => playVoicePreview(trainingVoice)}
+                    aria-label={t("training.voicePreview")}
+                    title={t("training.voicePreview")}
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </Button>
+                </div>
+                {movements?.some(movement => movementAudio[movement.name]) && (
+                  <p className="text-xs text-muted-foreground">{t("training.voiceExceptions")}</p>
+                )}
                 <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
                   {movements?.filter(movement => movementAudio[movement.name]).map(movement => (
                     <div key={movement.id} className="space-y-1">
@@ -313,19 +383,21 @@ export default function Training() {
                         {movement.name}
                       </Label>
                       <Select
-                        value={selectedVoices[movement.id] ?? "1"}
+                        value={selectedVoices[movement.id] ?? "session"}
                         onValueChange={value => {
-                          const voice = value === "2" ? "2" : "1";
-                          setSelectedVoices(previous => ({
-                            ...previous,
-                            [movement.id]: voice,
-                          }));
+                          setSelectedVoices(previous => {
+                            const { [movement.id]: _removed, ...others } = previous;
+                            return value === "1" || value === "2"
+                              ? { ...others, [movement.id]: value }
+                              : others;
+                          });
                         }}
                       >
                         <SelectTrigger id={`voice-${movement.id}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="session">{t("training.voiceSession")}</SelectItem>
                           <SelectItem value="1">{t("training.voiceOne")}</SelectItem>
                           <SelectItem value="2">{t("training.voiceTwo")}</SelectItem>
                         </SelectContent>

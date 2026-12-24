@@ -124,7 +124,8 @@ stateDiagram-v2
     [*] --> setup
     setup --> announcing: Começar Treino
     announcing --> delay: Anúncio termina
-    delay --> playing: Contagem chega a zero
+    delay --> playing: Contagem chega a zero, com vídeo
+    delay --> announcing: Contagem chega a zero, sem vídeo
     playing --> announcing: Vídeo termina ou Próximo
     announcing --> announcing: Próximo ou Anterior
     delay --> announcing: Próximo ou Anterior
@@ -142,10 +143,10 @@ stateDiagram-v2
 
 Detalhes importantes:
 
-- O avanço automático depende do fim do vídeo. Em um movimento sem vídeo, a sessão fica em `playing` até o usuário tocar em Próximo.
+- Com vídeo, o avanço automático ocorre quando ele termina. Sem vídeo, a sessão passa ao próximo movimento assim que a contagem acaba.
 - Na última técnica, Próximo volta à primeira se a repetição estiver ligada; caso contrário, encerra a sessão.
 - Pausar interrompe a gravação e a contagem. O vídeo tem controles próprios.
-- As escolhas da sessão não são salvas ao sair da página.
+- A voz escolhida fica salva no navegador. As demais escolhas da sessão não são salvas ao sair da página.
 
 ### Origem da voz do anúncio
 
@@ -153,12 +154,17 @@ Detalhes importantes:
 flowchart TD
     A{"O movimento tem<br/>gravação do usuário?"}
     A -->|"sim"| B["Toca a gravação"]
-    A -->|"não"| C{"É um dos 5 movimentos<br/>com áudio incluído?"}
-    C -->|"sim"| D["Toca Voz 1 ou Voz 2"]
-    C -->|"não"| E["Voz sintetizada<br/>do navegador"]
+    A -->|"não"| C{"Foi escolhida a Gravação 1 ou 2<br/>para este movimento?"}
+    C -->|"sim"| D["Toca a gravação escolhida"]
+    C -->|"não"| F{"É um movimento padrão?"}
+    F -->|"sim"| G["Toca a voz japonesa<br/>escolhida no treino"]
+    F -->|"não"| E["Voz do aparelho, em japonês<br/>quando disponível"]
     B -->|"falha"| E
     D -->|"falha"| E
+    G -->|"falha"| E
 ```
+
+As cinco vozes japonesas são arquivos MP3 em `client/public/audio/voices/`, criados com o modelo aberto Kokoro-82M (licença Apache 2.0). Mantenha o arquivo de [créditos](../client/public/audio/voices/CREDITOS.txt) publicado com elas. Para incluir um movimento ou corrigir uma pronúncia, edite a leitura em [movement-voices.json](../client/src/lib/movement-voices.json) e execute [generate-movement-voices.py](../scripts/generate-movement-voices.py); as instruções estão no início do arquivo.
 
 ## Idioma
 

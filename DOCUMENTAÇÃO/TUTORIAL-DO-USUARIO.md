@@ -110,9 +110,11 @@ Os movimentos que já vêm no aplicativo não podem ser alterados nem excluídos
 | **Atraso após o nome** | Tempo da contagem depois do anúncio, de 1 a 10 segundos |
 | **Ordem aleatória** | Sorteia a ordem dos movimentos |
 | **Repetir playlist** | Recomeça a lista quando ela termina |
-| **Voz das técnicas** | Escolhe entre Voz 1 e Voz 2 nos movimentos disponíveis |
+| **Voz das técnicas** | Escolhe a voz japonesa que anuncia os movimentos: quatro femininas ou uma masculina. Clique no alto-falante para ouvir um exemplo |
 
 4. Clique em **Começar Treino**. O número no botão mostra quantos movimentos foram escolhidos.
+
+A voz escolhida fica guardada neste navegador. Nos movimentos que você cadastrou, o aplicativo toca a sua gravação; sem gravação, usa a voz do próprio aparelho, que pode errar a pronúncia. Para evitar isso, [grave o nome](#gravar-o-nome-com-a-sua-voz).
 
 **Seleção rápida:** **Todos** marca tudo, **Nenhum** desmarca tudo, e cada faixa acrescenta seus movimentos aos já marcados. Para treinar uma só faixa, clique em **Nenhum** e depois na faixa.
 
@@ -122,11 +124,11 @@ Os movimentos que já vêm no aplicativo não podem ser alterados nem excluídos
 flowchart LR
     A["Ouça o nome<br/>da técnica"] --> B["Prepare-se durante<br/>a contagem"]
     B --> C["Execute<br/>a técnica"]
-    C --> D["Toque em<br/>Próximo"]
+    C --> D["O treino avança<br/>sozinho"]
     D --> A
 ```
 
-Quando o movimento tem vídeo, ele aparece após a contagem, e o treino avança sozinho quando o vídeo termina. **Sem vídeo, a área fica preta: execute a técnica e toque em Próximo.**
+Quando o movimento tem vídeo, ele aparece após a contagem, e o treino avança sozinho quando o vídeo termina. Sem vídeo, o treino passa ao próximo movimento assim que a contagem acaba. Por isso, ajuste o **Atraso após o nome** para ter tempo de executar a técnica.
 
 | Botão | O que faz |
 |---|---|
@@ -164,4 +166,3 @@ A mudança é imediata e vale também nos seus outros aparelhos, na próxima vez
 ### Limitações da versão atual
 
 - **Alguns vídeos dos movimentos que já vêm no aplicativo podem não abrir.** O treino por voz continua funcionando; avance com **Próximo**.
-- **O botão Sair pode mostrar "Página não encontrada" e manter a sua conta aberta.** Em um computador compartilhado, use uma janela anônima e feche todas as janelas anônimas ao terminar. Se já entrou em uma janela comum, apague os cookies deste site no navegador.

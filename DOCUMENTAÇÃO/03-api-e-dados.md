@@ -111,7 +111,7 @@ Na inicialização, o servidor compara os nomes já existentes e insere o que fa
 
 | Grupo | Quantidade | Quando é inserido |
 |---|:---:|---|
-| Iniciais, com Voz 1 e Voz 2 | 5 | Somente se a tabela estiver vazia |
+| Iniciais, com Gravação 1 e 2 | 5 | Somente se a tabela estiver vazia |
 | Faixa amarela | 33 | Sempre que faltar algum |
 
 Todos os 38 pertencem à faixa amarela. Os filtros roxa e verde ficam vazios até o usuário cadastrar movimentos nesses níveis.
