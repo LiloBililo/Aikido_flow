@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 
 export function Navigation() {
   const [location] = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -69,6 +69,7 @@ export function Navigation() {
               variant="ghost" 
               className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10"
               onClick={() => logout()}
+              disabled={isLoggingOut}
             >
               <LogOut className="w-4 h-4 mr-2" />
               {t("nav.signOut")}

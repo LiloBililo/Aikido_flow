@@ -102,9 +102,19 @@ export async function registerRoutes(
   app.post("/api/logout", (req, res) => {
     req.logout(error => {
       if (error) {
+        console.error("Unable to sign out", error);
         return res.status(500).json({ message: serverMessage(req, "auth.logoutFailed") });
       }
-      return res.redirect("/");
+
+      req.session.destroy(sessionError => {
+        if (sessionError) {
+          console.error("Unable to destroy session", sessionError);
+          return res.status(500).json({ message: serverMessage(req, "auth.logoutFailed") });
+        }
+
+        res.clearCookie("connect.sid", { path: "/" });
+        return res.status(204).end();
+      });
     });
   });
 

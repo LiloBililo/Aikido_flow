@@ -128,7 +128,7 @@ export function MovementCard({
       </div>
       
       {/* Decorative background element */}
-      <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors" />
+      <div className="pointer-events-none absolute -right-4 -bottom-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl transition-colors group-hover:bg-primary/10" />
     </Card>
   );
 }

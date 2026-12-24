@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import type { User } from "@shared/schema";
 import { useTranslation } from "@/lib/i18n";
 import { localizedFetch } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
 async function fetchUser(): Promise<User | null> {
   try {
@@ -29,13 +30,21 @@ async function fetchUser(): Promise<User | null> {
 }
 
 async function logout(): Promise<void> {
-  window.location.href = "/api/logout";
+  const response = await localizedFetch("/api/logout", {
+    method: "POST",
+    credentials: "include",
+  });
+
+  if (!response.ok) {
+    throw new Error(response.statusText);
+  }
 }
 
 export function useAuth() {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
-  const { setLocale } = useTranslation();
+  const { setLocale, t } = useTranslation();
+  const { toast } = useToast();
   
   const { data: user, isLoading } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
@@ -51,8 +60,15 @@ export function useAuth() {
   const logoutMutation = useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      queryClient.setQueryData(["/api/auth/user"], null);
+      queryClient.clear();
       setLocation("/login");
+    },
+    onError: () => {
+      toast({
+        title: t("common.error"),
+        description: t("auth.logoutFailed"),
+        variant: "destructive",
+      });
     },
   });
 

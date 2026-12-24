@@ -69,6 +69,7 @@ export default function Training() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countdownRemainingRef = useRef<number | null>(null);
+  const nextMovementRef = useRef<() => void>(() => {});
 
   // Helper to shuffle array
   const shuffle = <T,>(array: T[]): T[] => {
@@ -132,6 +133,7 @@ export default function Training() {
       stopSession();
     }
   };
+  nextMovementRef.current = nextMovement;
 
   const previousMovement = () => {
     if (currentIndex > 0) {
@@ -201,7 +203,11 @@ export default function Training() {
             countdownRemainingRef.current = null;
             if (timerRef.current) clearInterval(timerRef.current);
             timerRef.current = null;
-            setState("playing");
+            if (currentMovement.videoUrl) {
+              setState("playing");
+            } else {
+              nextMovementRef.current();
+            }
           }
         }, 100);
       }
