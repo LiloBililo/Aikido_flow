@@ -13,7 +13,12 @@ import ReactPlayer from "react-player";
 import { motion, AnimatePresence } from "framer-motion";
 import { type MovementSummary } from "@shared/schema";
 import { DEFAULT_BELT_LEVELS } from "@shared/belt-levels";
-import { translateBeltLevel, useTranslation } from "@/lib/i18n";
+import { MOVEMENT_CATEGORIES } from "@shared/movement-categories";
+import {
+  translateBeltLevel,
+  translateMovementCategory,
+  useTranslation,
+} from "@/lib/i18n";
 import {
   TRAINING_VOICES,
   createNameUtterance,
@@ -59,6 +64,12 @@ export default function Training() {
     ...DEFAULT_BELT_LEVELS,
     ...(movements?.map(movement => movement.beltLevel) ?? []),
   ]));
+  const [filterBeltLevel, setFilterBeltLevel] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
+  const filteredMovements = movements?.filter(movement =>
+    (filterBeltLevel === "all" || movement.beltLevel === filterBeltLevel)
+    && (filterCategory === "all" || movement.category === filterCategory)
+  ) ?? [];
   
   // Setup State
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -411,23 +422,71 @@ export default function Training() {
                 <div className="flex justify-between mb-2">
                   <span className="text-sm font-medium">{t("training.quickSelection")}</span>
                 </div>
-                <div className="flex gap-2 flex-wrap">
+                <div className="mb-3 flex gap-2 flex-wrap">
                   <Button variant="outline" size="sm" onClick={() => setSelectedIds(movements?.map(m => m.id) || [])}>{t("common.all")}</Button>
                   <Button variant="outline" size="sm" onClick={() => setSelectedIds([])}>{t("common.none")}</Button>
-                  {beltLevels.map(level => (
-                    <Button 
-                      key={level}
-                      variant="outline" 
-                      size="sm" 
-                      className="whitespace-nowrap"
-                      onClick={() => {
-                        const ids = movements?.filter(m => m.beltLevel === level).map(m => m.id) || [];
-                        setSelectedIds(prev => Array.from(new Set([...prev, ...ids])));
-                      }}
-                    >
-                      {translateBeltLevel(level, locale)}
-                    </Button>
-                  ))}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={filteredMovements.length === 0}
+                    onClick={() => {
+                      const ids = filteredMovements.map(movement => movement.id);
+                      setSelectedIds(previous => Array.from(new Set([...previous, ...ids])));
+                    }}
+                  >
+                    {t("training.selectFiltered")}
+                  </Button>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-start gap-2">
+                    <Label className="w-20 shrink-0 pt-1 text-xs text-muted-foreground">{t("library.belt")}</Label>
+                    <div className="flex gap-2 flex-wrap">
+                      <Button
+                        variant={filterBeltLevel === "all" ? "default" : "outline"}
+                        size="sm"
+                        aria-pressed={filterBeltLevel === "all"}
+                        onClick={() => setFilterBeltLevel("all")}
+                      >
+                        {t("common.all")}
+                      </Button>
+                      {beltLevels.map(level => (
+                        <Button
+                          key={level}
+                          variant={filterBeltLevel === level ? "default" : "outline"}
+                          size="sm"
+                          aria-pressed={filterBeltLevel === level}
+                          className="whitespace-nowrap"
+                          onClick={() => setFilterBeltLevel(level)}
+                        >
+                          {translateBeltLevel(level, locale)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Label className="w-20 shrink-0 pt-1 text-xs text-muted-foreground">{t("library.category")}</Label>
+                    <div className="flex gap-2 flex-wrap">
+                      <Button
+                        variant={filterCategory === "all" ? "default" : "outline"}
+                        size="sm"
+                        aria-pressed={filterCategory === "all"}
+                        onClick={() => setFilterCategory("all")}
+                      >
+                        {t("common.all")}
+                      </Button>
+                      {MOVEMENT_CATEGORIES.map(category => (
+                        <Button
+                          key={category}
+                          variant={filterCategory === category ? "default" : "outline"}
+                          size="sm"
+                          aria-pressed={filterCategory === category}
+                          onClick={() => setFilterCategory(category)}
+                        >
+                          {translateMovementCategory(category, locale)}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -435,7 +494,7 @@ export default function Training() {
 
           {/* Selection Grid */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-2">
-            {movements?.map(movement => (
+            {filteredMovements.map(movement => (
               <MovementCard 
                 key={movement.id}
                 movement={movement}

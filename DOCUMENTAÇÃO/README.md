@@ -1,6 +1,6 @@
-# Aikido Flow: documentação
+# Seuke: documentação
 
-O Aikido Flow é uma aplicação web para praticantes de Aikido. O usuário consulta e cadastra movimentos em uma biblioteca e monta sessões de treino em que o sistema anuncia cada técnica em voz alta.
+O Seuke é uma aplicação web para praticantes de Aikido. O usuário consulta e cadastra movimentos em uma biblioteca e monta sessões de treino em que o sistema anuncia cada técnica em voz alta.
 
 ## Documentos
 

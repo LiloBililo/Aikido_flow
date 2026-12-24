@@ -1,13 +1,13 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Sword, Activity, Library } from "lucide-react";
+import { Sword, Activity, Library, Info } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 
 export default function Home() {
   const { t } = useTranslation();
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-6rem)] flex-col items-center justify-center overflow-hidden p-4 text-center sm:p-6 md:min-h-[calc(100dvh-4rem)]">
+    <div className="relative flex min-h-[calc(100dvh-6rem)] flex-col items-center justify-center overflow-hidden p-4 text-center sm:p-6 sm:pb-16 md:min-h-[calc(100dvh-4rem)]">
       {/* Abstract Background Shapes */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-3xl" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/5 rounded-full blur-3xl" />
@@ -24,6 +24,17 @@ export default function Home() {
         <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground sm:text-xl">
           {t("home.description")}
         </p>
+
+        <div
+          role="note"
+          className="mx-auto flex max-w-xl items-start gap-3 rounded-xl border border-primary/20 bg-white/80 p-4 text-left text-sm leading-relaxed text-foreground shadow-sm"
+        >
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <p>
+            <strong className="font-semibold">{t("home.disclaimerTitle")}</strong>{" "}
+            {t("home.disclaimer")}
+          </p>
+        </div>
 
         <div className="flex flex-col justify-center gap-3 pt-4 sm:flex-row sm:gap-4 sm:pt-8">
           <Link href="/login">

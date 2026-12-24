@@ -25,7 +25,7 @@ export function Navigation() {
           <Sword className="w-6 h-6 text-primary-foreground" />
         </div>
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-primary">AIKIDO FLOW</h1>
+          <h1 className="text-xl font-bold tracking-tight text-primary">SEUKE</h1>
           <p className="text-xs text-muted-foreground uppercase tracking-widest">{t("nav.motto")}</p>
         </div>
       </div>
@@ -102,7 +102,7 @@ export function Navigation() {
       <div className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-background/95 px-3 backdrop-blur-md sm:px-4 md:hidden">
         <div className="flex items-center gap-2">
           <Sword className="w-5 h-5 text-primary" />
-          <span className="text-lg font-bold text-primary">AIKIDO FLOW</span>
+          <span className="text-lg font-bold text-primary">SEUKE</span>
         </div>
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger asChild>

@@ -15,6 +15,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { type CreateMovementInput } from "@shared/routes";
 import { type MovementSummary } from "@shared/schema";
 import { DEFAULT_BELT_LEVELS, NEW_BELT_LEVEL_VALUE } from "@shared/belt-levels";
+import { MOVEMENT_CATEGORIES } from "@shared/movement-categories";
 import {
   translateBeltLevel,
   translateMovementCategory,
@@ -58,6 +59,7 @@ export default function Library() {
 
   const [search, setSearch] = useState("");
   const [filterBeltLevel, setFilterBeltLevel] = useState<string>("all");
+  const [filterCategory, setFilterCategory] = useState<string>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingMovement, setEditingMovement] = useState<MovementSummary | null>(null);
   const [isCreatingBeltLevel, setIsCreatingBeltLevel] = useState(false);
@@ -88,15 +90,6 @@ export default function Library() {
     beltLevel: DEFAULT_BELT_LEVELS[0],
   });
 
-  const categories = [
-    "fundacional",
-    "imobilização",
-    "projeção",
-    "rolamento",
-    "atemi",
-    "esquivas",
-    "armas",
-  ];
   const beltLevels = Array.from(new Set([
     ...DEFAULT_BELT_LEVELS,
     ...(movements?.map(movement => movement.beltLevel) ?? []),
@@ -242,7 +235,8 @@ export default function Library() {
   const filteredMovements = movements?.filter(m => {
     const matchesSearch = m.name.toLowerCase().includes(search.toLowerCase());
     const matchesBeltLevel = filterBeltLevel === "all" || m.beltLevel === filterBeltLevel;
-    return matchesSearch && matchesBeltLevel;
+    const matchesCategory = filterCategory === "all" || m.category === filterCategory;
+    return matchesSearch && matchesBeltLevel && matchesCategory;
   });
 
   const handleSaveMovement = async () => {
@@ -393,7 +387,7 @@ export default function Library() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {categories.map(c => (
+                      {MOVEMENT_CATEGORIES.map(c => (
                         <SelectItem key={c} value={c} className="capitalize">
                           {translateMovementCategory(c, locale)}
                         </SelectItem>
@@ -537,27 +531,57 @@ export default function Library() {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Filter className="w-4 h-4 text-muted-foreground hidden sm:block" />
-          <Button 
-            variant={filterBeltLevel === "all" ? "default" : "ghost"}
-            size="sm"
-            onClick={() => setFilterBeltLevel("all")}
-            className="rounded-full"
-          >
-            {t("common.all")}
-          </Button>
-          {beltLevels.map(level => (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Filter className="w-4 h-4 text-muted-foreground hidden sm:block" />
+            <span className="text-xs font-medium text-muted-foreground">{t("library.belt")}</span>
             <Button
-              key={level}
-              variant={filterBeltLevel === level ? "default" : "ghost"}
+              variant={filterBeltLevel === "all" ? "default" : "ghost"}
               size="sm"
-              onClick={() => setFilterBeltLevel(level)}
+              aria-pressed={filterBeltLevel === "all"}
+              onClick={() => setFilterBeltLevel("all")}
               className="rounded-full whitespace-nowrap"
             >
-              {translateBeltLevel(level, locale)}
+              {t("common.all")}
             </Button>
-          ))}
+            {beltLevels.map(level => (
+              <Button
+                key={level}
+                variant={filterBeltLevel === level ? "default" : "ghost"}
+                size="sm"
+                aria-pressed={filterBeltLevel === level}
+                onClick={() => setFilterBeltLevel(level)}
+                className="rounded-full whitespace-nowrap"
+              >
+                {translateBeltLevel(level, locale)}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-4" aria-hidden="true" />
+            <span className="text-xs font-medium text-muted-foreground">{t("library.category")}</span>
+            <Button
+              variant={filterCategory === "all" ? "default" : "ghost"}
+              size="sm"
+              aria-pressed={filterCategory === "all"}
+              onClick={() => setFilterCategory("all")}
+              className="rounded-full"
+            >
+              {t("common.all")}
+            </Button>
+            {MOVEMENT_CATEGORIES.map(category => (
+              <Button
+                key={category}
+                variant={filterCategory === category ? "default" : "ghost"}
+                size="sm"
+                aria-pressed={filterCategory === category}
+                onClick={() => setFilterCategory(category)}
+                className="rounded-full whitespace-nowrap"
+              >
+                {translateMovementCategory(category, locale)}
+              </Button>
+            ))}
+          </div>
         </div>
       </div>
 
