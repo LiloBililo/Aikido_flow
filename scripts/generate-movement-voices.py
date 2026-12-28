@@ -132,6 +132,9 @@ def main() -> None:
         ).astype(np.float32)
         (OUTPUT / folder).mkdir(parents=True, exist_ok=True)
         for entry in movements.values():
+            output_file = entry.get("outputFile", entry.get("file"))
+            if not output_file:
+                raise ValueError(f"Movement is missing an output file name: {entry}")
             parts = [np.zeros(int(RATE * EDGE_PAUSE))]
             for index, phrase in enumerate(entry["reading"].split("、")):
                 if index:
@@ -146,7 +149,7 @@ def main() -> None:
             # Mesmo volume percebido em todas as vozes, sem saturar.
             loud = samples[np.abs(samples) > 0.01]
             gain = min(0.12 / np.sqrt(np.mean(loud**2)), 0.95 / np.abs(samples).max())
-            save(OUTPUT / folder / f"{entry['file']}.mp3", encode_mp3(samples * gain, RATE))
+            save(OUTPUT / folder / f"{output_file}.mp3", encode_mp3(samples * gain, RATE))
         print(f"{folder}: {len(movements)} arquivos")
 
 

@@ -95,6 +95,15 @@ export default function Login() {
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 required
               />
+              <div className="mt-2 text-right text-sm">
+                <button
+                  type="button"
+                  onClick={() => setLocation("/forgot-password")}
+                  className="text-primary hover:underline font-medium"
+                >
+                  {t("auth.forgot.link")}
+                </button>
+              </div>
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t("auth.login.submitting") : t("auth.login.submit")}

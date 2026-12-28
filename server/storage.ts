@@ -7,9 +7,11 @@ import {
   type Movement,
   type MovementSummary,
   type InsertMovement,
+  type UserAvatar,
+  userAvatars,
 } from "@shared/schema";
 import type { Locale } from "@shared/locale";
-import { eq, or, isNull, and } from "drizzle-orm";
+import { eq, or, isNull, and, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User
@@ -17,6 +19,20 @@ export interface IStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUserLocale(id: number, locale: Locale): Promise<User | undefined>;
+  getUserAvatar(id: number): Promise<UserAvatar | undefined>;
+  saveUserAvatar(id: number, imageData: Buffer, mimeType: string): Promise<void>;
+  deleteUserAvatar(id: number): Promise<boolean>;
+  updateUserProfile(
+    id: number,
+    profile: Pick<User, "firstName" | "lastName">,
+  ): Promise<User | undefined>;
+  findUserForRecovery(email: string): Promise<User | undefined>;
+  changeUserPassword(
+    id: number,
+    currentHash: string,
+    newHash: string,
+    keepSessionId?: string,
+  ): Promise<boolean>;
 
   // Movements
   getMovements(userId?: number): Promise<MovementSummary[]>;
@@ -61,6 +77,74 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, id))
       .returning();
     return user;
+  }
+
+  async getUserAvatar(id: number): Promise<UserAvatar | undefined> {
+    const [avatar] = await db.select().from(userAvatars).where(eq(userAvatars.userId, id));
+    return avatar;
+  }
+
+  async saveUserAvatar(id: number, imageData: Buffer, mimeType: string): Promise<void> {
+    await db
+      .insert(userAvatars)
+      .values({ userId: id, imageData, mimeType })
+      .onConflictDoUpdate({
+        target: userAvatars.userId,
+        set: { imageData, mimeType, updatedAt: new Date() },
+      });
+  }
+
+  async deleteUserAvatar(id: number): Promise<boolean> {
+    const deleted = await db
+      .delete(userAvatars)
+      .where(eq(userAvatars.userId, id))
+      .returning({ userId: userAvatars.userId });
+    return deleted.length > 0;
+  }
+
+  async updateUserProfile(
+    id: number,
+    profile: Pick<User, "firstName" | "lastName">,
+  ): Promise<User | undefined> {
+    const [user] = await db.update(users).set(profile).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  /** Ignores letter case, unless that would match more than one account. */
+  async findUserForRecovery(email: string): Promise<User | undefined> {
+    const matches = await db
+      .select()
+      .from(users)
+      .where(sql`lower(${users.email}) = lower(${email})`);
+    return matches.find(user => user.email === email)
+      ?? (matches.length === 1 ? matches[0] : undefined);
+  }
+
+  /**
+   * Changes the password only if it is still the one that was checked, and signs
+   * the account out everywhere except in the session to keep.
+   */
+  async changeUserPassword(
+    id: number,
+    currentHash: string,
+    newHash: string,
+    keepSessionId = "",
+  ): Promise<boolean> {
+    return db.transaction(async tx => {
+      const updated = await tx
+        .update(users)
+        .set({ password: newHash })
+        .where(and(eq(users.id, id), eq(users.password, currentHash)))
+        .returning({ id: users.id });
+      if (updated.length === 0) return false;
+
+      // Table created by connect-pg-simple.
+      await tx.execute(sql`
+        DELETE FROM "session"
+        WHERE sess->'passport'->>'user' = ${String(id)} AND sid <> ${keepSessionId}
+      `);
+      return true;
+    });
   }
 
   async getMovements(userId?: number): Promise<MovementSummary[]> {
@@ -137,6 +221,50 @@ export class DatabaseStorage implements IStorage {
   }
 
   async seedMovements(): Promise<void> {
+    await db.transaction(async (tx) => {
+      const combinedRows = await tx
+        .select({ id: movements.id, name: movements.name })
+        .from(movements)
+        .where(and(isNull(movements.userId), or(
+          eq(movements.name, "Ai Hanmi - Shomen-uchi Ikkyo (omote/ura)"),
+          eq(movements.name, "Ai Hanmi - Shomen-uchi Irimi-nage (omote/ura)"),
+          eq(movements.name, "Gyaku Hanmi - Katatedori Shiho-nage (omote/ura)"),
+          eq(movements.name, "Gyaku Hanmi - Ryotedori Tenchi-nage (omote/ura)"),
+        )));
+      const globalRows = await tx
+        .select({ name: movements.name })
+        .from(movements)
+        .where(isNull(movements.userId));
+      const globalNames = new Set(globalRows.map(({ name }) => name));
+
+      for (const movement of combinedRows) {
+        const baseName = movement.name.replace(/\s+\(omote\/ura\)$/i, "");
+        const omoteName = `${baseName} (omote)`;
+        const uraName = `${baseName} (ura)`;
+
+        if (!globalNames.has(omoteName)) {
+          await tx
+            .update(movements)
+            .set({ name: omoteName })
+            .where(and(eq(movements.id, movement.id), isNull(movements.userId)));
+          globalNames.delete(movement.name);
+          globalNames.add(omoteName);
+        } else if (!globalNames.has(uraName)) {
+          await tx
+            .update(movements)
+            .set({ name: uraName })
+            .where(and(eq(movements.id, movement.id), isNull(movements.userId)));
+          globalNames.delete(movement.name);
+          globalNames.add(uraName);
+        } else {
+          await tx
+            .delete(movements)
+            .where(and(eq(movements.id, movement.id), isNull(movements.userId)));
+          globalNames.delete(movement.name);
+        }
+      }
+    });
+
     const existingRows = await db
       .select({ id: movements.id, name: movements.name })
       .from(movements)
@@ -193,7 +321,7 @@ export class DatabaseStorage implements IStorage {
 
     const yellowBeltSeeds: (InsertMovement & { userId: null })[] = [
       {
-        name: "Ai Hanmi - Shomen-uchi Ikkyo (omote/ura)",
+        name: "Ai Hanmi - Shomen-uchi Ikkyo (omote)",
         description: null,
         category: "imobilização",
         videoUrl: null,
@@ -201,7 +329,15 @@ export class DatabaseStorage implements IStorage {
         beltLevel: yellowBelt,
       },
       {
-        name: "Ai Hanmi - Shomen-uchi Irimi-nage (omote/ura)",
+        name: "Ai Hanmi - Shomen-uchi Ikkyo (ura)",
+        description: null,
+        category: "imobilização",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Ai Hanmi - Shomen-uchi Irimi-nage (omote)",
         description: null,
         category: "projeção",
         videoUrl: null,
@@ -209,7 +345,7 @@ export class DatabaseStorage implements IStorage {
         beltLevel: yellowBelt,
       },
       {
-        name: "Gyaku Hanmi - Katatedori Shiho-nage (omote/ura)",
+        name: "Ai Hanmi - Shomen-uchi Irimi-nage (ura)",
         description: null,
         category: "projeção",
         videoUrl: null,
@@ -217,7 +353,31 @@ export class DatabaseStorage implements IStorage {
         beltLevel: yellowBelt,
       },
       {
-        name: "Gyaku Hanmi - Ryotedori Tenchi-nage (omote/ura)",
+        name: "Gyaku Hanmi - Katatedori Shiho-nage (omote)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Gyaku Hanmi - Katatedori Shiho-nage (ura)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Gyaku Hanmi - Ryotedori Tenchi-nage (omote)",
+        description: null,
+        category: "projeção",
+        videoUrl: null,
+        userId: null,
+        beltLevel: yellowBelt,
+      },
+      {
+        name: "Gyaku Hanmi - Ryotedori Tenchi-nage (ura)",
         description: null,
         category: "projeção",
         videoUrl: null,

@@ -12,8 +12,8 @@ export const TRAINING_VOICES = [
 export type TrainingVoice = (typeof TRAINING_VOICES)[number];
 
 const STORAGE_KEY = "aikido-flow-training-voice";
-const PREVIEW_MOVEMENT = "Gyaku Hanmi - Katatedori Shiho-nage (omote/ura)";
-const voicesByName: Record<string, { file: string; reading: string }> = movementVoices;
+const PREVIEW_MOVEMENT = "Gyaku Hanmi - Morotedori Kokyo-ho (omote)";
+const voicesByName: Record<string, { file: string | null; outputFile?: string; reading: string }> = movementVoices;
 
 export function isTrainingVoice(value: unknown): value is TrainingVoice {
   return TRAINING_VOICES.some(voice => voice === value);
@@ -30,7 +30,7 @@ export function saveTrainingVoice(voice: TrainingVoice) {
 
 export function getMovementVoicePath(name: string, voice: TrainingVoice): string | undefined {
   const file = Object.hasOwn(voicesByName, name) ? voicesByName[name].file : undefined;
-  return file && `/audio/voices/${voice}/${file}.mp3`;
+  return file ? `/audio/voices/${voice}/${file}.mp3` : undefined;
 }
 
 export function getVoicePreviewPath(voice: TrainingVoice): string {

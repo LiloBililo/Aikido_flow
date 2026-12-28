@@ -80,6 +80,8 @@ Linha contínua: chamada ou uso direto. Linha tracejada: código compartilhado i
 | [index.ts](../server/index.ts) | Configura sessão, JSON (até 5 MB), logs, erros e porta |
 | [routes.ts](../server/routes.ts) | Implementa a API e verifica a autenticação |
 | [auth.ts](../server/auth.ts) | Confere e-mail e senha (bcrypt) e restaura o usuário da sessão |
+| [account-routes.ts](../server/account-routes.ts) | Perfil, troca e recuperação de senha |
+| [mail.ts](../server/mail.ts) e [password-reset.ts](../server/password-reset.ts) | Envio do e-mail e link de recuperação |
 | [storage.ts](../server/storage.ts) | Consultas ao banco e carga dos movimentos padrão |
 | [locale.ts](../server/locale.ts) | Escolhe o idioma das mensagens de erro |
 | [vite.ts](../server/vite.ts) e [static.ts](../server/static.ts) | Entregam as páginas em desenvolvimento e em produção |
@@ -142,6 +144,13 @@ Crie um arquivo `.env` na raiz. Ele já é ignorado pelo Git.
 | `SESSION_SECRET` | Sim, em produção | Assina o cookie de sessão. Sem ela, o código usa um valor padrão inseguro |
 | `PORT` | Não | Porta do servidor. O padrão é 5000 |
 | `NODE_ENV` | Não | `production` ativa cookie seguro e páginas compiladas |
+| `APP_URL` | Para recuperar senha | Endereço público do site, como `https://meusite.com`. Usado no link enviado por e-mail |
+| `SMTP_HOST` | Para recuperar senha | Servidor de e-mail |
+| `SMTP_PORT` | Não | Porta do servidor de e-mail. O padrão é 587 |
+| `SMTP_USER` e `SMTP_PASS` | Conforme o provedor | Acesso ao servidor de e-mail |
+| `MAIL_FROM` | Para recuperar senha | Remetente, como `Seuke <contato@meusite.com>` |
+
+Em desenvolvimento, sem servidor de e-mail, o link de recuperação aparece no terminal. Em produção, se faltar alguma das variáveis necessárias, o usuário vê que a recuperação está indisponível.
 
 ### Comandos
 

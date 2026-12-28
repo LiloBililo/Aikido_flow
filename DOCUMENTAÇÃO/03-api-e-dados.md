@@ -10,7 +10,11 @@
 | POST | `/api/auth/login` | Não | Inicia a sessão | 200 |
 | GET | `/api/auth/user` | Sim | Retorna o usuário atual, sem a senha | 200 |
 | PATCH | `/api/auth/language` | Sim | Salva o idioma (`pt` ou `en`) | 200 |
-| POST | `/api/logout` | Não | Encerra a sessão e redireciona para `/` | 302 |
+| PATCH | `/api/auth/profile` | Sim | Altera nome e sobrenome | 200 |
+| POST | `/api/auth/change-password` | Sim | Troca a senha, conferindo a atual | 204 |
+| POST | `/api/auth/forgot-password` | Não | Envia o link de recuperação por e-mail | 202 |
+| POST | `/api/auth/reset-password` | Não | Define a nova senha a partir do link | 204 |
+| POST | `/api/logout` | Não | Encerra a sessão | 204 |
 | GET | `/api/movements` | Não | Lista os movimentos visíveis | 200 |
 | POST | `/api/movements` | Sim | Cria um movimento | 201 |
 | PATCH | `/api/movements/:id` | Sim, do dono | Altera um movimento | 200 |
@@ -25,7 +29,9 @@ Erros retornam `{ "message": "..." }`, em português ou inglês. Erros de valida
 | 401 | Sem sessão, ou e-mail e senha incorretos |
 | 404 | Movimento ou áudio inexistente, ou de outro usuário |
 | 409 | E-mail já cadastrado |
+| 429 | Muitas tentativas de trocar ou recuperar a senha |
 | 500 | Erro interno |
+| 503 | Recuperação de senha não configurada |
 
 As rotas de movimentos e suas validações estão em [shared/routes.ts](../shared/routes.ts); a implementação está em [server/routes.ts](../server/routes.ts).
 
@@ -66,6 +72,32 @@ sequenceDiagram
 
 A sessão dura 30 dias e é renovada a cada uso. O cookie é `httpOnly`, `sameSite=lax` e, em produção, trafega apenas por HTTPS.
 
+## Recuperação de senha
+
+```mermaid
+sequenceDiagram
+    actor U as Usuário
+    participant C as Navegador
+    participant R as account-routes.ts
+    participant E as Servidor de e-mail
+
+    U->>C: Informa o e-mail
+    C->>R: POST /api/auth/forgot-password
+    R-->>C: 202, exista ou não a conta
+    opt A conta existe
+        R->>E: Envia o link
+        E-->>U: E-mail com o link
+    end
+    U->>C: Abre o link e digita a nova senha
+    C->>R: POST /api/auth/reset-password
+    R->>R: Confere assinatura e validade
+    R->>R: Troca a senha e encerra as sessões
+    R-->>C: 204
+    C-->>U: Vai para Entrar
+```
+
+O link vale por 1 hora. Ele é assinado com a senha atual (em hash), então deixa de funcionar assim que a senha muda, sem precisar de uma tabela no banco. Cada e-mail pode pedir 3 links por hora. Trocar a senha em Configurações encerra as outras sessões da conta e mantém a atual.
+
 ## Modelo de dados
 
 ```mermaid
@@ -79,6 +111,13 @@ erDiagram
         text first_name
         text last_name
         text preferred_locale "pt ou en"
+    }
+
+    USER_AVATARS {
+        integer user_id PK
+        bytea image_data "JPG, PNG ou WebP, até 2 MB"
+        text mime_type
+        timestamp updated_at
     }
 
     MOVEMENTS {
@@ -95,7 +134,7 @@ erDiagram
     }
 ```
 
-O vínculo entre as tabelas existe apenas no código: `movements.user_id` não tem chave estrangeira no banco. Uma terceira tabela, `session`, é criada automaticamente pela biblioteca de sessões.
+Cada foto de perfil é armazenada na tabela `user_avatars`, associada à conta por chave estrangeira e excluída junto com ela. O Gravatar é usado quando a conta não tem foto; a URL usa o hash MD5 do e-mail normalizado, nunca o e-mail em si. O vínculo entre `movements.user_id` e usuários existe apenas no código. A tabela `session` é criada automaticamente pela biblioteca de sessões.
 
 O esquema está em [shared/schema.ts](../shared/schema.ts) e o histórico em [migrations/](../migrations/).
 
@@ -112,6 +151,6 @@ Na inicialização, o servidor compara os nomes já existentes e insere o que fa
 | Grupo | Quantidade | Quando é inserido |
 |---|:---:|---|
 | Iniciais, com Gravação 1 e 2 | 5 | Somente se a tabela estiver vazia |
-| Faixa amarela | 33 | Sempre que faltar algum |
+| Faixa amarela | 37 | Sempre que faltar algum |
 
-Todos os 38 pertencem à faixa amarela. Os filtros roxa e verde ficam vazios até o usuário cadastrar movimentos nesses níveis.
+Todos os 42 pertencem à faixa amarela. As formas omote e ura são cadastradas como movimentos separados. Os filtros roxa e verde ficam vazios até o usuário cadastrar movimentos nesses níveis.

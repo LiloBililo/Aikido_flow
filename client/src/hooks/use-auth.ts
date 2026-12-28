@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import type { User } from "@shared/schema";
+import type { PublicUser } from "@shared/schema";
 import { useTranslation } from "@/lib/i18n";
 import { localizedFetch } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
-async function fetchUser(): Promise<User | null> {
+async function fetchUser(): Promise<PublicUser | null> {
   try {
     const response = await localizedFetch("/api/auth/user", {
       credentials: "include",
@@ -46,7 +46,7 @@ export function useAuth() {
   const { setLocale, t } = useTranslation();
   const { toast } = useToast();
   
-  const { data: user, isLoading } = useQuery<User | null>({
+  const { data: user, isLoading } = useQuery<PublicUser | null>({
     queryKey: ["/api/auth/user"],
     queryFn: fetchUser,
     retry: false,

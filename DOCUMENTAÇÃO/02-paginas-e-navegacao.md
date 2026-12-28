@@ -9,6 +9,8 @@ flowchart TD
     HOME["Início<br/>/"]
     LOGIN["Entrar<br/>/login"]
     SIGNUP["Criar conta<br/>/signup"]
+    FORGOT["Redefinir senha<br/>/forgot-password"]
+    RESET["Criar nova senha<br/>/reset-password"]
     LIB["Biblioteca<br/>/library"]
     TRAIN["Treino<br/>/training"]
     SET["Configurações<br/>/settings"]
@@ -20,6 +22,10 @@ flowchart TD
     LOGIN <-->|"Cadastre-se / Entrar"| SIGNUP
     LOGIN -->|"login correto"| HOME
     SIGNUP -->|"conta criada"| HOME
+    LOGIN <-->|"Esqueci minha senha / Voltar"| FORGOT
+    FORGOT -.->|"link por e-mail"| RESET
+    RESET -->|"senha alterada"| LOGIN
+    RESET -->|"Pedir um novo link"| FORGOT
     LIB <-->|"menu"| SET
     LIB -->|"menu"| TRAIN
     SET -->|"menu"| TRAIN
@@ -27,13 +33,13 @@ flowchart TD
 
     classDef publica fill:#e3f2fd,stroke:#1565c0,color:#0d2b45
     classDef protegida fill:#fff3e0,stroke:#e65100,color:#4a2100
-    class HOME,LOGIN,SIGNUP,NF publica
+    class HOME,LOGIN,SIGNUP,FORGOT,RESET,NF publica
     class LIB,TRAIN,SET protegida
 ```
 
 Azul: página pública. Laranja: exige login.
 
-O menu também aparece no Início e em "Página não encontrada", com acesso à Biblioteca, ao Treino e, para quem entrou, às Configurações. Ele não aparece em Entrar, Criar conta e Treino. O menu não tem um link para o Início.
+O menu também aparece no Início e em "Página não encontrada", com acesso à Biblioteca, ao Treino e, para quem entrou, às Configurações. Ele não aparece em Entrar, Criar conta, Redefinir senha, Criar nova senha e Treino. O menu não tem um link para o Início.
 
 ## Resumo das páginas
 
@@ -42,6 +48,8 @@ O menu também aparece no Início e em "Página não encontrada", com acesso à 
 | Início | `/` | Não | Sim | [Home.tsx](../client/src/pages/Home.tsx) |
 | Entrar | `/login` | Não | Não | [Login.tsx](../client/src/pages/Login.tsx) |
 | Criar conta | `/signup` | Não | Não | [SignUp.tsx](../client/src/pages/SignUp.tsx) |
+| Redefinir senha | `/forgot-password` | Não | Não | [ForgotPassword.tsx](../client/src/pages/ForgotPassword.tsx) |
+| Criar nova senha | `/reset-password` | Não | Não | [ResetPassword.tsx](../client/src/pages/ResetPassword.tsx) |
 | Biblioteca | `/library` | Sim | Sim | [Library.tsx](../client/src/pages/Library.tsx) |
 | Treino | `/training` | Sim | Não | [Training.tsx](../client/src/pages/Training.tsx) |
 | Configurações | `/settings` | Sim | Sim | [Settings.tsx](../client/src/pages/Settings.tsx) |

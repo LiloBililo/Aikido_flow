@@ -31,7 +31,7 @@ Ao reiniciar, `nextMovement` embaralha a fila, mas anuncia o primeiro item da fi
 - "Watch Video" aparece sempre em inglês, e "Configurações da Sessão", sempre em português.
 - "Watch Video" aparece também em movimentos sem vídeo e, nesse caso, não faz nada.
 - Ao editar, é possível substituir uma gravação salva, mas não removê-la.
-- Não há recuperação de senha nem edição de nome, e-mail ou senha.
+- Não é possível trocar o e-mail da conta.
 - O Início continua mostrando Entrar para quem já entrou.
 
 ## Segurança

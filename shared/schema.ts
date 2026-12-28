@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, customType } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, customType, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { SUPPORTED_LOCALES, type Locale } from "./locale";
@@ -14,6 +14,13 @@ export const users = pgTable("users", {
   firstName: text("first_name"),
   lastName: text("last_name"),
   preferredLocale: text("preferred_locale").$type<Locale>().notNull().default("pt"),
+});
+
+export const userAvatars = pgTable("user_avatars", {
+  userId: integer("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  imageData: bytea("image_data").notNull(),
+  mimeType: text("mime_type").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
 export const movements = pgTable("movements", {
@@ -42,6 +49,11 @@ export const insertMovementSchema = createInsertSchema(movements).omit({
 });
 
 export type User = typeof users.$inferSelect;
+export type PublicUser = Omit<User, "password"> & {
+  avatarUrl: string;
+  gravatarUrl: string;
+};
+export type UserAvatar = typeof userAvatars.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Movement = typeof movements.$inferSelect;
 export type MovementSummary = Omit<Movement, "audioData" | "audioMimeType"> & {

@@ -3,11 +3,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PasswordCard } from "@/components/PasswordCard";
+import { ProfileCard } from "@/components/ProfileCard";
 import { useToast } from "@/hooks/use-toast";
 import { localizedFetch } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import { isLocale } from "@shared/locale";
-import type { User } from "@shared/schema";
+import type { PublicUser } from "@shared/schema";
 
 export default function Settings() {
   const { locale, setLocale, t } = useTranslation();
@@ -44,7 +46,7 @@ export default function Settings() {
       }
 
       setLocale(savedLocale);
-      queryClient.setQueryData<User | null>(["/api/auth/user"], current =>
+      queryClient.setQueryData<PublicUser | null>(["/api/auth/user"], current =>
         current ? { ...current, preferredLocale: savedLocale } : current,
       );
       toast({
@@ -72,6 +74,8 @@ export default function Settings() {
         <p className="mt-1 text-muted-foreground">{t("settings.subtitle")}</p>
       </div>
 
+      <ProfileCard />
+
       <Card>
         <CardHeader>
           <CardTitle>{t("settings.language")}</CardTitle>
@@ -90,6 +94,8 @@ export default function Settings() {
           </Select>
         </CardContent>
       </Card>
+
+      <PasswordCard />
     </div>
   );
 }

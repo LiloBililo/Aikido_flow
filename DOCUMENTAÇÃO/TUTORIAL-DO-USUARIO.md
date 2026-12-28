@@ -21,7 +21,7 @@ O passo 3 é opcional: o aplicativo já vem com movimentos da faixa amarela.
 5. [Editar ou excluir](#5-editar-ou-excluir)
 6. [Preparar o treino](#6-preparar-o-treino)
 7. [Fazer o treino](#7-fazer-o-treino)
-8. [Mudar o idioma](#8-mudar-o-idioma)
+8. [Mudar o perfil, a senha e o idioma](#8-mudar-o-perfil-a-senha-e-o-idioma)
 9. [Resolver problemas](#9-resolver-problemas)
 
 ## 1. Criar a conta e entrar
@@ -35,9 +35,15 @@ O passo 3 é opcional: o aplicativo já vem com movimentos da faixa amarela.
 
 Você já entra automaticamente e volta à página inicial.
 
-> Guarde bem a sua senha: ainda não existe a opção "Esqueci minha senha".
-
 **Próximos acessos:** clique em **Entrar**, informe e-mail e senha e confirme. O aplicativo lembra de você por até 30 dias sem uso. Enquanto estiver conectado, o botão **Entrar** não aparece na tela inicial.
+
+**Esqueceu a senha?**
+
+1. Na tela **Entrar**, clique em **Esqueci minha senha**.
+2. Informe o e-mail da sua conta e clique em **Enviar link**.
+3. Abra o e-mail que você receber e clique no link. Ele vale por 1 hora.
+4. Digite a nova senha duas vezes e clique em **Trocar senha**.
+5. Entre com a nova senha.
 
 ## 2. Usar o menu
 
@@ -48,13 +54,14 @@ Você já entra automaticamente e volta à página inicial.
 |---|---|
 | **Biblioteca** | Ver e cadastrar movimentos |
 | **Treino** | Montar e iniciar uma sessão |
-| **Configurações** | Mudar o idioma |
+| **Configurações** | Mudar o seu nome, a senha e o idioma |
 
 A tela de Treino não tem menu. Use a seta no alto à esquerda para voltar à página inicial.
 
 ## 3. Consultar a Biblioteca
 
 Cada cartão mostra a faixa, a categoria, o nome e uma descrição do movimento.
+Quando uma técnica tem formas **omote** e **ura**, cada forma aparece como um movimento separado.
 
 - **Buscar:** digite parte do nome em **Buscar movimentos...**
 - **Filtrar:** escolha uma ou mais faixas e/ou categorias. As opções dentro de cada grupo se somam; faixa e categoria são combinadas entre si. Clique em **Todos** no grupo para limpar esse filtro.
@@ -145,10 +152,17 @@ No alto da tela, um contador como **3 / 10** mostra em que ponto da lista você 
 
 > Treine em um espaço livre e seguro. Pratique quedas, rolamentos e armas com a orientação do seu instrutor.
 
-## 8. Mudar o idioma
+## 8. Mudar o perfil, a senha e o idioma
 
-1. Abra **Configurações** no menu.
-2. Em **Idioma**, escolha **Português** ou **English**.
+Tudo fica em **Configurações**, no menu.
+
+**Nome:** em **Perfil**, altere o nome ou o sobrenome e clique em **Salvar**.
+
+**Foto:** em **Foto de perfil**, envie uma imagem JPG, PNG ou WebP de até 2 MB. Se remover a foto, o aplicativo mostra o Gravatar associado ao e-mail da conta; se não houver imagem no Gravatar, mostra uma inicial.
+
+**Senha:** em **Trocar senha**, informe a senha atual e a nova, com pelo menos 8 caracteres. Seus outros aparelhos serão desconectados.
+
+**Idioma:** em **Idioma**, escolha **Português** ou **English**.
 
 A mudança é imediata e vale também nos seus outros aparelhos, na próxima vez que o aplicativo for carregado. Os nomes e as descrições que você escreveu não são traduzidos.
 
@@ -158,6 +172,8 @@ A mudança é imediata e vale também nos seus outros aparelhos, na próxima vez
 |---|---|
 | "E-mail ou senha inválidos." | Confira os dados e se a tecla Caps Lock está desligada |
 | "Já existe uma conta com este e-mail." | Use **Entrar** em vez de criar outra conta |
+| O e-mail para redefinir a senha não chegou | Veja a caixa de spam e confira se digitou o e-mail da sua conta |
+| "Este link é inválido ou expirou." | Clique em **Pedir um novo link** |
 | Fui levado para a tela de login | Entre novamente e abra a página desejada pelo menu |
 | Não ouço o anúncio | Aumente o volume e verifique se a aba do navegador está sem som |
 | A gravação não começa | Permita o microfone nas configurações do navegador e tente de novo |

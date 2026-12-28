@@ -12,12 +12,14 @@ import Training from "@/pages/Training";
 import Login from "@/pages/Login";
 import SignUp from "@/pages/SignUp";
 import Settings from "@/pages/Settings";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import { LanguageProvider } from "@/lib/i18n";
 
 function Router() {
   const [location] = useLocation();
   const isTrainingMode = location === "/training";
-  const isAuthPage = location === "/login" || location === "/signup";
+  const isAuthPage = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(location);
 
   return (
     <div className="flex min-h-dvh w-full bg-background text-foreground">
@@ -29,6 +31,8 @@ function Router() {
             <Route path="/" component={Home} />
             <Route path="/login" component={Login} />
             <Route path="/signup" component={SignUp} />
+            <Route path="/forgot-password" component={ForgotPassword} />
+            <Route path="/reset-password" component={ResetPassword} />
             <Route path="/library">
               {() => <ProtectedRoute component={Library} />}
             </Route>

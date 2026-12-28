@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useTranslation } from "@/lib/i18n";
+import { UserAvatar } from "@/components/UserAvatar";
 
 export function Navigation() {
   const [location] = useLocation();
@@ -57,9 +58,7 @@ export function Navigation() {
         {user ? (
           <div className="space-y-4">
             <div className="flex items-center gap-3 px-4">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold border border-primary/20">
-                {user.firstName?.[0] || user.email?.[0] || t("common.user")[0]}
-              </div>
+              <UserAvatar user={user} className="h-10 w-10" />
               <div className="overflow-hidden">
                 <p className="font-semibold truncate">{user.firstName || t("common.user")}</p>
                 <p className="text-xs text-muted-foreground truncate">{user.email}</p>

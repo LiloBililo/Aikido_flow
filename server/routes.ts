@@ -1,16 +1,23 @@
 import type { Express } from "express";
+import { createHash } from "node:crypto";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import passport from "./auth";
 import bcrypt from "bcrypt";
-import { users, type User } from "@shared/schema";
+import { users, type PublicUser, type User } from "@shared/schema";
 import { SUPPORTED_LOCALES } from "@shared/locale";
 import { getRequestLocale, serverMessage } from "./locale";
+import { registerAccountRoutes } from "./account-routes";
 
-function publicUser(user: User) {
+function publicUser(user: User): PublicUser {
   const { password: _password, ...safeUser } = user;
-  return safeUser;
+  const emailHash = createHash("md5").update(user.email.trim().toLowerCase()).digest("hex");
+  return {
+    ...safeUser,
+    avatarUrl: "/api/auth/avatar",
+    gravatarUrl: `https://www.gravatar.com/avatar/${emailHash}?s=160&d=identicon`,
+  };
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -98,6 +105,8 @@ export async function registerRoutes(
       return res.status(500).json({ message: serverMessage(req, "auth.languageUpdateFailed") });
     }
   });
+
+  registerAccountRoutes(app);
 
   app.post("/api/logout", (req, res) => {
     req.logout(error => {
