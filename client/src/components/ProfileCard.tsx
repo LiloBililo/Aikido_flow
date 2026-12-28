@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useAuth } from "@/hooks/use-auth";
+import { useGravatarEditor } from "@/hooks/use-gravatar-editor";
 import { useToast } from "@/hooks/use-toast";
 import { sendJson } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
@@ -13,7 +15,7 @@ import type { PublicUser } from "@shared/schema";
 
 export function ProfileCard() {
   const { user } = useAuth();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -34,11 +36,7 @@ export function ProfileCard() {
     );
   };
 
-  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
+  const saveAvatar = async (file: Blob) => {
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       toast({
         title: t("common.error"),
@@ -96,6 +94,33 @@ export function ProfileCard() {
     } finally {
       setIsSavingAvatar(false);
     }
+  };
+
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) await saveAvatar(file);
+  };
+
+  const openGravatarEditor = useGravatarEditor({
+    email: user?.email ?? "",
+    gravatarUrl: user?.gravatarUrl ?? "",
+    locale,
+    onImage: saveAvatar,
+    onUnavailable: () => toast({
+      title: t("common.error"),
+      description: t("settings.gravatarUnavailable"),
+      variant: "destructive",
+    }),
+  });
+
+  const handleGravatarOpen = () => {
+    if (openGravatarEditor()) return;
+    toast({
+      title: t("common.error"),
+      description: t("settings.gravatarBlocked"),
+      variant: "destructive",
+    });
   };
 
   const handleAvatarRemove = async () => {
@@ -197,6 +222,16 @@ export function ProfileCard() {
                 </Button>
                 <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSavingAvatar}
+                  onClick={handleGravatarOpen}
+                >
+                  <ExternalLink className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t("settings.gravatarCreate")}
+                </Button>
+                <Button
+                  type="button"
                   variant="ghost"
                   size="sm"
                   disabled={isSavingAvatar}
@@ -205,6 +240,7 @@ export function ProfileCard() {
                   {t("settings.avatarRemove")}
                 </Button>
               </div>
+              <p className="pt-1 text-xs text-muted-foreground">{t("settings.gravatarHelp")}</p>
             </div>
           </div>
         )}

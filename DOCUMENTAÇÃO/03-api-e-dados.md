@@ -134,7 +134,7 @@ erDiagram
     }
 ```
 
-Cada foto de perfil é armazenada na tabela `user_avatars`, associada à conta por chave estrangeira e excluída junto com ela. O Gravatar é usado quando a conta não tem foto; a URL usa o hash MD5 do e-mail normalizado, nunca o e-mail em si. O vínculo entre `movements.user_id` e usuários existe apenas no código. A tabela `session` é criada automaticamente pela biblioteca de sessões.
+Cada foto de perfil é armazenada na tabela `user_avatars`, associada à conta por chave estrangeira e excluída junto com ela. O Gravatar é usado quando a conta não tem foto; a URL usa o hash MD5 do e-mail normalizado, nunca o e-mail em si. O botão **Criar no Gravatar** abre o editor do Gravatar em uma janela, passando o e-mail da conta no endereço; quando a imagem muda, o navegador a copia para `user_avatars` por `PUT /api/auth/avatar` (`client/src/hooks/use-gravatar-editor.ts`). O vínculo entre `movements.user_id` e usuários existe apenas no código. A tabela `session` é criada automaticamente pela biblioteca de sessões.
 
 O esquema está em [shared/schema.ts](../shared/schema.ts) e o histórico em [migrations/](../migrations/).
 

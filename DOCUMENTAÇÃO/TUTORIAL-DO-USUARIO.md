@@ -160,6 +160,14 @@ Tudo fica em **Configurações**, no menu.
 
 **Foto:** em **Foto de perfil**, envie uma imagem JPG, PNG ou WebP de até 2 MB. Se remover a foto, o aplicativo mostra o Gravatar associado ao e-mail da conta; se não houver imagem no Gravatar, mostra uma inicial.
 
+**Criar a foto no Gravatar:** o Gravatar é um serviço gratuito de fotos de perfil.
+
+1. Clique em **Criar no Gravatar**. Uma nova janela abre com o e-mail da sua conta.
+2. Entre no Gravatar com esse mesmo e-mail e crie ou escolha a imagem.
+3. Volte ao Seuke. Em alguns segundos, a imagem substitui a sua foto, sem precisar baixar nada.
+
+Mantenha a página **Configurações** aberta até a foto mudar. Se a janela não abrir, permita pop-ups para o site. Se a foto não mudar, baixe a imagem no Gravatar e use **Enviar foto**.
+
 **Senha:** em **Trocar senha**, informe a senha atual e a nova, com pelo menos 8 caracteres. Seus outros aparelhos serão desconectados.
 
 **Idioma:** em **Idioma**, escolha **Português** ou **English**.

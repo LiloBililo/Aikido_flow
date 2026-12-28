@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Sword, Activity, Library, Info } from "lucide-react";
+import { Activity, Library, Info } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -9,14 +9,18 @@ export default function Home() {
   const { isAuthenticated, isLoading } = useAuth();
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-6rem)] flex-col items-center justify-center overflow-hidden p-4 text-center sm:p-6 sm:pb-16 md:min-h-[calc(100dvh-4rem)]">
-      {/* Abstract Background Shapes */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-3xl" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/5 rounded-full blur-3xl" />
+    <div className="relative -mx-3 -my-4 flex min-h-[calc(100dvh-6rem)] flex-col items-center justify-center overflow-hidden p-4 text-center sm:-mx-5 sm:p-6 sm:pb-16 md:-m-8 md:min-h-[calc(100dvh-4rem)]">
+      <img
+        src="/dojo-background.jpeg"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full scale-105 object-cover opacity-[0.38] blur-[2px]"
+      />
+      <div className="absolute inset-0 bg-background/65" aria-hidden="true" />
 
       <div className="z-10 max-w-3xl space-y-6 animate-in fade-in zoom-in duration-700 sm:space-y-8">
-        <div className="inline-flex items-center justify-center p-4 bg-white rounded-2xl shadow-xl shadow-primary/10 mb-4 ring-1 ring-border">
-          <Sword className="w-12 h-12 text-primary" />
+        <div className="mb-4 inline-flex items-center justify-center overflow-hidden rounded-2xl shadow-xl shadow-primary/10 ring-1 ring-primary/20">
+          <img src="/aikido-kanji.png" alt="" aria-hidden="true" className="h-24 w-[38px] object-cover" />
         </div>
         
         <h1 className="text-4xl font-display font-bold leading-tight tracking-tight text-primary sm:text-5xl md:text-7xl">

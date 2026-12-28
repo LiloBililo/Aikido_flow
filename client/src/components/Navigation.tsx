@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Activity, Library, User, Menu, LogOut, Sword, Settings as SettingsIcon } from "lucide-react";
+import { Activity, Library, User, Menu, LogOut, Settings as SettingsIcon } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,8 @@ export function Navigation() {
   const NavContent = () => (
     <div className="flex flex-col h-full">
       <div className="py-6 flex items-center gap-3 px-2">
-        <div className="p-2 bg-primary rounded-lg">
-          <Sword className="w-6 h-6 text-primary-foreground" />
+        <div className="overflow-hidden rounded-lg bg-primary">
+          <img src="/aikido-kanji.png" alt="" aria-hidden="true" className="h-12 w-6 object-cover" />
         </div>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-primary">SEUKE</h1>
@@ -100,7 +100,7 @@ export function Navigation() {
       {/* Mobile Header */}
       <div className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-background/95 px-3 backdrop-blur-md sm:px-4 md:hidden">
         <div className="flex items-center gap-2">
-          <Sword className="w-5 h-5 text-primary" />
+          <img src="/aikido-kanji.png" alt="" aria-hidden="true" className="h-8 w-4 object-cover" />
           <span className="text-lg font-bold text-primary">SEUKE</span>
         </div>
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
