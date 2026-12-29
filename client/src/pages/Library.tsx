@@ -596,6 +596,12 @@ export default function Library() {
         </div>
       </div>
 
+      {movements && (
+        <p aria-live="polite" className="text-sm font-medium text-muted-foreground">
+          {t("library.movementCount", { count: filteredMovements?.length ?? 0 })}
+        </p>
+      )}
+
       {/* Grid */}
       {isLoading ? (
         <div className="flex justify-center py-20">
