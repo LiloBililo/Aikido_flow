@@ -47,12 +47,17 @@ const VERONICA_MOVEMENT_SEEDS: Pick<InsertMovement, "name" | "category" | "beltL
   { name: "Go no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Roku no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Shichi no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
-  { name: "Ai Hanmi - Yokomen-uchi Irimi-nage (3 formas)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
-  { name: "Ai Hanmi - Yokomen-uchi Kote-gaeshi (3 formas)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Irimi-nage - 1ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Irimi-nage - 2ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Irimi-nage - 3ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Kote-gaeshi - 1ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Kote-gaeshi - 2ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Kote-gaeshi - 3ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Ai Hanmi - Tsuki Kaiten-nage (ura)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Ushiro Ryokatadori Sankyo (omote)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Ushiro Ryokatadori Sankyo (ura)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
-  { name: "Gyaku Hanmi - Morotedori Irimi-nage (2 formas)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Gyaku Hanmi - Morotedori Irimi-nage - 1ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Gyaku Hanmi - Morotedori Irimi-nage - 2ª forma", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Ai Hanmi - Shomen-uchi Sankyo (omote)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Ai Hanmi - Shomen-uchi Sankyo (ura)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Ai Hanmi - Shomen-uchi Irimi-nage (ura)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
@@ -60,7 +65,8 @@ const VERONICA_MOVEMENT_SEEDS: Pick<InsertMovement, "name" | "category" | "beltL
   { name: "Ai Hanmi - Shomen-uchi Nikyo (ura)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Gyaku Hanmi - Katatedori Shiho-nage (omote)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Gyaku Hanmi - Katatedori Shiho-nage (ura)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
-  { name: "Katatedori Kaiten-nage (uchi e soto mawari)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Katatedori Kaiten-nage (uchi mawari)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Katatedori Kaiten-nage (soto mawari)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
   { name: "Jiyuwaza (1 pessoa)", category: "fundacional", beltLevel: "Faixa verde (3º kyu)" },
 ];
 
@@ -698,6 +704,41 @@ export class DatabaseStorage implements IStorage {
       const existingUserMovements = new Set(
         existingUserRows.map(({ name, beltLevel }) => `${beltLevel}\0${name}`),
       );
+      const legacyMovementNames: [string, string][] = [
+        [
+          "Ai Hanmi - Yokomen-uchi Irimi-nage (3 formas)",
+          "Ai Hanmi - Yokomen-uchi Irimi-nage - 1ª forma",
+        ],
+        [
+          "Ai Hanmi - Yokomen-uchi Kote-gaeshi (3 formas)",
+          "Ai Hanmi - Yokomen-uchi Kote-gaeshi - 1ª forma",
+        ],
+        [
+          "Gyaku Hanmi - Morotedori Irimi-nage (2 formas)",
+          "Gyaku Hanmi - Morotedori Irimi-nage - 1ª forma",
+        ],
+        [
+          "Katatedori Kaiten-nage (uchi e soto mawari)",
+          "Katatedori Kaiten-nage (uchi mawari)",
+        ],
+      ];
+      for (const [oldName, newName] of legacyMovementNames) {
+        const beltLevel = "Faixa verde (3º kyu)";
+        const oldKey = `${beltLevel}\0${oldName}`;
+        const newKey = `${beltLevel}\0${newName}`;
+        if (existingUserMovements.has(oldKey) && !existingUserMovements.has(newKey)) {
+          await tx
+            .update(movements)
+            .set({ name: newName })
+            .where(and(
+              eq(movements.userId, targetUser.id),
+              eq(movements.name, oldName),
+              eq(movements.beltLevel, beltLevel),
+            ));
+          existingUserMovements.delete(oldKey);
+          existingUserMovements.add(newKey);
+        }
+      }
       const userSeeds = VERONICA_MOVEMENT_SEEDS
         .filter(seed => !existingUserMovements.has(`${seed.beltLevel}\0${seed.name}`))
         .map(seed => ({ ...seed, userId: targetUser.id }));
