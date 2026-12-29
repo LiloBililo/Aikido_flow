@@ -132,26 +132,34 @@ stateDiagram-v2
     [*] --> setup
     setup --> announcing: Começar Treino
     announcing --> delay: Anúncio termina
+    announcing --> weapon-count: Anúncio termina no modo de armas
+    weapon-count --> weapon-count: Próxima repetição
+    weapon-count --> playing: Última repetição, com vídeo
+    weapon-count --> announcing: Última repetição, sem vídeo
     delay --> playing: Contagem chega a zero, com vídeo
     delay --> announcing: Contagem chega a zero, sem vídeo
     playing --> announcing: Vídeo termina ou Próximo
     announcing --> announcing: Próximo ou Anterior
     delay --> announcing: Próximo ou Anterior
+    weapon-count --> announcing: Próximo ou Anterior
     playing --> announcing: Anterior
     playing --> setup: Fim da lista sem repetição
     announcing --> setup: Encerrar
     delay --> setup: Encerrar
+    weapon-count --> setup: Encerrar
     playing --> setup: Encerrar
 
     setup: setup - configuração
     announcing: announcing - nome em voz alta
     delay: delay - contagem regressiva
+    weapon-count: weapon-count - contagem japonesa e intervalo entre repetições
     playing: playing - área do vídeo
 ```
 
 Detalhes importantes:
 
 - Com vídeo, o avanço automático ocorre quando ele termina. Sem vídeo, a sessão passa ao próximo movimento assim que a contagem acaba.
+- O modo de repetição de armas pode abranger todo o treino ou categorias escolhidas; cada movimento correspondente é repetido com contagem japonesa e intervalo configurável. Ele pode ser combinado com o modo exame.
 - Na última técnica, Próximo volta à primeira se a repetição estiver ligada; caso contrário, encerra a sessão.
 - Pausar interrompe a gravação e a contagem. O vídeo tem controles próprios.
 - A voz escolhida fica salva no navegador. As demais escolhas da sessão não são salvas ao sair da página.

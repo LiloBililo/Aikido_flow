@@ -31,9 +31,10 @@ import {
   type TrainingVoice,
 } from "@/lib/movement-voices";
 
-type TrainingState = "setup" | "announcing" | "delay" | "playing" | "waiting";
+type TrainingState = "setup" | "announcing" | "delay" | "weapon-count" | "playing" | "waiting";
 type VoiceTake = "1" | "2";
 type ExamPreviousSelection = "all" | "random" | "manual";
+type WeaponsScope = "all" | "categories";
 
 const EXAM_BELT_ORDER_STORAGE_KEY = "aikido-flow-exam-belt-order";
 
@@ -97,6 +98,11 @@ export default function Training() {
   // Setup State
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [isExamMode, setIsExamMode] = useState(false);
+  const [isWeaponsMode, setIsWeaponsMode] = useState(false);
+  const [weaponsScope, setWeaponsScope] = useState<WeaponsScope>("all");
+  const [weaponsCategories, setWeaponsCategories] = useState<string[]>([]);
+  const [weaponRepetitions, setWeaponRepetitions] = useState(3);
+  const [weaponInterval, setWeaponInterval] = useState(3);
   const [examBeltLevel, setExamBeltLevel] = useState<string>(DEFAULT_BELT_LEVELS[0]);
   const [examPreviousSelection, setExamPreviousSelection] = useState<ExamPreviousSelection>("all");
   const [examPreviousMovementCount, setExamPreviousMovementCount] = useState(3);
@@ -115,12 +121,14 @@ export default function Training() {
   const [currentMovement, setCurrentMovement] = useState<MovementSummary | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [weaponRepetition, setWeaponRepetition] = useState(1);
 
   // Refs for timers
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const countdownRemainingRef = useRef<number | null>(null);
+  const weaponCountSpokenRef = useRef(false);
   const nextMovementRef = useRef<() => void>(() => {});
   const examBeltIndex = orderedBeltLevels.indexOf(examBeltLevel);
   const previousExamBeltLevels = useMemo(
@@ -185,6 +193,31 @@ export default function Training() {
           })
         : true
   );
+  const shouldUseWeaponsMode = (movement: MovementSummary) => isWeaponsMode && (
+    weaponsScope === "all" || weaponsCategories.includes(movement.category)
+  );
+  const japaneseCounts: Record<number, { romaji: string; kana: string }> = {
+    1: { romaji: "ichi", kana: "いち" },
+    2: { romaji: "ni", kana: "に" },
+    3: { romaji: "san", kana: "さん" },
+    4: { romaji: "shi", kana: "し" },
+    5: { romaji: "go", kana: "ご" },
+    6: { romaji: "roku", kana: "ろく" },
+    7: { romaji: "shichi", kana: "しち" },
+    8: { romaji: "hachi", kana: "はち" },
+    9: { romaji: "kyuu", kana: "きゅう" },
+    10: { romaji: "juu", kana: "じゅう" },
+    11: { romaji: "juu ichi", kana: "じゅういち" },
+    12: { romaji: "juu ni", kana: "じゅうに" },
+    13: { romaji: "juu san", kana: "じゅうさん" },
+    14: { romaji: "juu shi", kana: "じゅうし" },
+    15: { romaji: "juu go", kana: "じゅうご" },
+    16: { romaji: "juu roku", kana: "じゅうろく" },
+    17: { romaji: "juu shichi", kana: "じゅうしち" },
+    18: { romaji: "juu hachi", kana: "じゅうはち" },
+    19: { romaji: "juu kyuu", kana: "じゅうきゅう" },
+    20: { romaji: "nijuu", kana: "にじゅう" },
+  };
 
   // Helper to shuffle array
   const shuffle = <T,>(array: T[]): T[] => {
@@ -310,7 +343,11 @@ export default function Training() {
   ]);
 
   const startSession = () => {
-    if (examMovementIds.length === 0) return;
+    if (
+      examMovementIds.length === 0
+      || !isExamSelectionComplete
+      || (isWeaponsMode && weaponsScope === "categories" && weaponsCategories.length === 0)
+    ) return;
     stopVoicePreview();
     
     const selected = movements?.filter(movement => examMovementIds.includes(movement.id)) || [];
@@ -319,6 +356,8 @@ export default function Training() {
     setQueue(trainingQueue);
     setCurrentIndex(0);
     countdownRemainingRef.current = null;
+    weaponCountSpokenRef.current = false;
+    setWeaponRepetition(1);
     setState("announcing");
     setIsPlaying(true);
     setCurrentMovement(trainingQueue[0]);
@@ -330,6 +369,7 @@ export default function Training() {
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = null;
     countdownRemainingRef.current = null;
+    weaponCountSpokenRef.current = false;
     window.speechSynthesis.cancel();
     audioRef.current?.pause();
     audioRef.current = null;
@@ -342,6 +382,8 @@ export default function Training() {
 
   const nextMovement = () => {
     countdownRemainingRef.current = null;
+    weaponCountSpokenRef.current = false;
+    setWeaponRepetition(1);
     if (currentIndex + 1 < queue.length) {
       setCurrentIndex(prev => prev + 1);
       setCurrentMovement(queue[currentIndex + 1]);
@@ -361,6 +403,8 @@ export default function Training() {
   const previousMovement = () => {
     if (currentIndex > 0) {
       countdownRemainingRef.current = null;
+      weaponCountSpokenRef.current = false;
+      setWeaponRepetition(1);
       setCurrentIndex(prev => prev - 1);
       setCurrentMovement(queue[currentIndex - 1]);
       setState("announcing");
@@ -369,7 +413,7 @@ export default function Training() {
 
   // State Machine Effect
   useEffect(() => {
-    if (state !== "delay") {
+    if (state !== "delay" && state !== "weapon-count") {
       countdownRemainingRef.current = null;
     }
     if (!isPlaying || !currentMovement) return;
@@ -377,13 +421,23 @@ export default function Training() {
     let countdownStartedAt: number | null = null;
     let countdownStartingRemaining = 0;
     let countdownCompleted = false;
+    let stepIsActive = true;
 
     const runStep = async () => {
       if (state === "announcing") {
         window.speechSynthesis.cancel();
+        const finishAnnouncement = () => {
+          if (shouldUseWeaponsMode(currentMovement)) {
+            weaponCountSpokenRef.current = false;
+            setWeaponRepetition(1);
+            setState("weapon-count");
+          } else {
+            setState("delay");
+          }
+        };
         const speakMovementName = () => {
           const utterance = createNameUtterance(currentMovement.name);
-          utterance.onend = () => setState("delay");
+          utterance.onend = finishAnnouncement;
           window.speechSynthesis.speak(utterance);
         };
         const recordedTake = selectedVoices[currentMovement.id];
@@ -394,7 +448,7 @@ export default function Training() {
         if (audioPath) {
           const audio = new Audio(audioPath);
           audioRef.current = audio;
-          audio.onended = () => setState("delay");
+          audio.onended = finishAnnouncement;
           const fallbackToSpeech = () => {
             if (audioRef.current !== audio) return;
             audioRef.current = null;
@@ -405,43 +459,73 @@ export default function Training() {
         } else {
           speakMovementName();
         }
-      } 
-      else if (state === "delay") {
-        countdownStartingRemaining = countdownRemainingRef.current ?? delay;
-        const startedAt = Date.now();
-        countdownStartedAt = startedAt;
-        countdownRemainingRef.current = countdownStartingRemaining;
-        setTimeLeft(Math.ceil(countdownStartingRemaining));
+      } else if (state === "delay" || state === "weapon-count") {
+        const isWeaponCount = state === "weapon-count";
+        const interval = isWeaponCount ? weaponInterval : delay;
+        const startDelay = () => {
+          if (!stepIsActive) return;
+          countdownStartingRemaining = countdownRemainingRef.current ?? interval;
+          const startedAt = Date.now();
+          countdownStartedAt = startedAt;
+          countdownRemainingRef.current = countdownStartingRemaining;
+          setTimeLeft(Math.ceil(countdownStartingRemaining));
 
-        timerRef.current = setInterval(() => {
-          const remainingSeconds = Math.max(
-            0,
-            countdownStartingRemaining - (Date.now() - startedAt) / 1000,
-          );
-          countdownRemainingRef.current = remainingSeconds;
-          setTimeLeft(Math.ceil(remainingSeconds));
+          timerRef.current = setInterval(() => {
+            const remainingSeconds = Math.max(
+              0,
+              countdownStartingRemaining - (Date.now() - startedAt) / 1000,
+            );
+            countdownRemainingRef.current = remainingSeconds;
+            setTimeLeft(Math.ceil(remainingSeconds));
 
-          if (remainingSeconds <= 0) {
-            countdownCompleted = true;
-            countdownRemainingRef.current = null;
-            if (timerRef.current) clearInterval(timerRef.current);
-            timerRef.current = null;
-            if (currentMovement.videoUrl) {
-              setState("playing");
-            } else {
-              nextMovementRef.current();
+            if (remainingSeconds <= 0) {
+              countdownCompleted = true;
+              countdownRemainingRef.current = null;
+              if (timerRef.current) clearInterval(timerRef.current);
+              timerRef.current = null;
+              if (isWeaponCount && weaponRepetition < weaponRepetitions) {
+                weaponCountSpokenRef.current = false;
+                setWeaponRepetition(previous => previous + 1);
+              } else if (currentMovement.videoUrl) {
+                setState("playing");
+              } else {
+                nextMovementRef.current();
+              }
             }
-          }
-        }, 100);
+          }, 100);
+        };
+
+        if (isWeaponCount && !weaponCountSpokenRef.current) {
+          setTimeLeft(0);
+          const count = japaneseCounts[weaponRepetition];
+          const voice = window.speechSynthesis.getVoices().find(({ lang }) => /^ja\b/i.test(lang));
+          const utterance = new SpeechSynthesisUtterance(count.kana);
+          utterance.lang = voice?.lang ?? "ja-JP";
+          if (voice) utterance.voice = voice;
+          utterance.rate = 0.9;
+          utterance.onend = () => {
+            if (!stepIsActive) return;
+            weaponCountSpokenRef.current = true;
+            startDelay();
+          };
+          window.speechSynthesis.speak(utterance);
+        } else {
+          startDelay();
+        }
       }
     };
 
     runStep();
 
     return () => {
+      stepIsActive = false;
       if (timerRef.current) clearInterval(timerRef.current);
       timerRef.current = null;
-      if (state === "delay" && countdownStartedAt !== null && !countdownCompleted) {
+      if (
+        (state === "delay" || state === "weapon-count")
+        && countdownStartedAt !== null
+        && !countdownCompleted
+      ) {
         countdownRemainingRef.current = Math.max(
           0,
           countdownStartingRemaining - (Date.now() - countdownStartedAt) / 1000,
@@ -453,8 +537,22 @@ export default function Training() {
         audioRef.current.pause();
         audioRef.current = null;
       }
+      if (state === "weapon-count") window.speechSynthesis.cancel();
     };
-  }, [state, currentMovement, isPlaying, delay, selectedVoices, trainingVoice]);
+  }, [
+    state,
+    currentMovement,
+    isPlaying,
+    delay,
+    selectedVoices,
+    trainingVoice,
+    isWeaponsMode,
+    weaponsScope,
+    weaponsCategories,
+    weaponInterval,
+    weaponRepetition,
+    weaponRepetitions,
+  ]);
 
   // Video Ended Handler
   const handleVideoEnded = () => {
@@ -483,7 +581,11 @@ export default function Training() {
           <Button 
             size="lg"
             className="w-full md:w-auto bg-primary text-lg px-8 shadow-lg shadow-primary/25 hover:scale-105 transition-transform"
-            disabled={examMovementIds.length === 0 || !isExamSelectionComplete}
+            disabled={
+              examMovementIds.length === 0
+              || !isExamSelectionComplete
+              || (isWeaponsMode && weaponsScope === "categories" && weaponsCategories.length === 0)
+            }
             onClick={startSession}
           >
             <PlayCircle className="w-5 h-5 mr-2" />
@@ -652,6 +754,91 @@ export default function Training() {
                         {t("training.examNoPreviousBelts")}
                       </p>
                     )}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-3 border-t pt-4">
+                <div className="flex items-center justify-between gap-3">
+                  <Label htmlFor="weapons-mode">{t("training.weaponsMode")}</Label>
+                  <Switch
+                    id="weapons-mode"
+                    checked={isWeaponsMode}
+                    onCheckedChange={setIsWeaponsMode}
+                  />
+                </div>
+                {isWeaponsMode && (
+                  <div className="space-y-4 rounded-lg border bg-secondary/20 p-3">
+                    <p className="text-xs text-muted-foreground">{t("training.weaponsModeHelp")}</p>
+                    <div className="space-y-2">
+                      <Label htmlFor="weapons-scope">{t("training.weaponsScope")}</Label>
+                      <Select
+                        value={weaponsScope}
+                        onValueChange={value => {
+                          if (value === "all" || value === "categories") setWeaponsScope(value);
+                        }}
+                      >
+                        <SelectTrigger id="weapons-scope">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">{t("training.weaponsAll")}</SelectItem>
+                          <SelectItem value="categories">{t("training.weaponsCategories")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {weaponsScope === "categories" && (
+                      <div className="space-y-2">
+                        <Label>{t("training.weaponsSelectCategories")}</Label>
+                        <div className="flex flex-wrap gap-2">
+                          {MOVEMENT_CATEGORIES.map(category => (
+                            <Button
+                              key={category}
+                              type="button"
+                              size="sm"
+                              variant={weaponsCategories.includes(category) ? "default" : "outline"}
+                              aria-pressed={weaponsCategories.includes(category)}
+                              onClick={() => toggleFilterValue(weaponsCategories, setWeaponsCategories, category)}
+                            >
+                              {translateMovementCategory(category, locale)}
+                            </Button>
+                          ))}
+                        </div>
+                        {weaponsCategories.length === 0 && (
+                          <p className="text-xs text-destructive">{t("training.weaponsChooseCategory")}</p>
+                        )}
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <Label htmlFor="weapon-repetitions">{t("training.weaponRepetitions")}</Label>
+                        <span className="font-mono font-bold text-primary">{weaponRepetitions}</span>
+                      </div>
+                      <Input
+                        id="weapon-repetitions"
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={weaponRepetitions}
+                        onChange={event => {
+                          const value = Number(event.target.value);
+                          setWeaponRepetitions(Number.isFinite(value) ? Math.min(20, Math.max(1, Math.floor(value))) : 1);
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <Label>{t("training.weaponInterval")}</Label>
+                        <span className="font-mono font-bold text-primary">{weaponInterval}s</span>
+                      </div>
+                      <Slider
+                        value={[weaponInterval]}
+                        onValueChange={([value]) => setWeaponInterval(value)}
+                        min={1}
+                        max={10}
+                        step={1}
+                      />
+                    </div>
                   </div>
                 )}
               </div>
@@ -849,7 +1036,13 @@ export default function Training() {
             {currentIndex + 1} / {queue.length}
           </span>
         </div>
-        <div className="truncate text-right text-xs font-bold uppercase tracking-wider text-primary sm:text-sm sm:tracking-widest">{t("training.mode")}</div>
+        <div className="truncate text-right text-xs font-bold uppercase tracking-wider text-primary sm:text-sm sm:tracking-widest">
+          {isExamMode && isWeaponsMode
+            ? t("training.examWeaponsMode")
+            : isWeaponsMode
+              ? t("training.weaponsMode")
+              : t("training.mode")}
+        </div>
       </div>
 
       {/* Main Content Area */}
@@ -890,6 +1083,26 @@ export default function Training() {
                 {timeLeft}
               </div>
               <p className="text-muted-foreground mt-4 font-medium uppercase tracking-widest">{t("training.getReady")}</p>
+            </motion.div>
+          )}
+
+          {state === "weapon-count" && (
+            <motion.div
+              key="weapon-count"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.05 }}
+              className="relative z-10 space-y-4 px-2 text-center sm:space-y-6"
+            >
+              <h2 className="break-words text-xl font-display font-bold text-primary sm:text-3xl">
+                {currentMovement?.name}
+              </h2>
+              <div className="text-6xl font-mono font-bold text-primary sm:text-8xl">
+                {japaneseCounts[weaponRepetition].romaji}
+              </div>
+              <p className="font-mono text-muted-foreground">
+                {timeLeft > 0 ? `${timeLeft}s` : t("training.getReady")}
+              </p>
             </motion.div>
           )}
 

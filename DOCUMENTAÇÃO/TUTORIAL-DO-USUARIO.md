@@ -23,6 +23,7 @@ O passo 3 é opcional: o aplicativo já vem com movimentos da faixa amarela.
 7. [Fazer o treino](#7-fazer-o-treino)
 8. [Mudar o perfil, a senha e o idioma](#8-mudar-o-perfil-a-senha-e-o-idioma)
 9. [Resolver problemas](#9-resolver-problemas)
+10. [Instalar no celular](#10-instalar-no-celular)
 
 ## 1. Criar a conta e entrar
 
@@ -127,6 +128,8 @@ A voz escolhida fica guardada neste navegador. Nos movimentos que você cadastro
 
 **Modo exame:** ative a opção nas configurações e escolha a faixa do exame. Todos os movimentos dessa faixa entram no treino. Você pode incluir todos os movimentos das faixas anteriores, sortear uma quantidade por faixa ou escolher manualmente essa quantidade em cada faixa. Use as setas para ordenar as faixas — inclusive as personalizadas —; essa ordem fica salva no navegador e determina quais faixas são anteriores.
 
+**Modo de repetição de armas:** ative a opção e escolha se vale para todo o treino ou apenas para uma ou mais categorias. Configure quantas vezes cada movimento será pedido (de 1 a 20) e o tempo disponível para executar cada repetição. Depois do anúncio, o aplicativo conta em japonês — *ichi*, *ni*, *san* — e aguarda o intervalo configurado entre as repetições. O modo pode ser usado junto com o modo exame.
+
 ## 7. Fazer o treino
 
 ```mermaid
@@ -137,7 +140,7 @@ flowchart LR
     D --> A
 ```
 
-Quando o movimento tem vídeo, ele aparece após a contagem, e o treino avança sozinho quando o vídeo termina. Sem vídeo, o treino passa ao próximo movimento assim que a contagem acaba. Por isso, ajuste o **Atraso após o nome** para ter tempo de executar a técnica.
+Quando o movimento tem vídeo, ele aparece após a contagem, e o treino avança sozinho quando o vídeo termina. Sem vídeo, o treino passa ao próximo movimento assim que a contagem acaba. No modo de repetição de armas, cada contagem japonesa é seguida pelo intervalo de execução escolhido; depois da última repetição, o treino segue para o vídeo ou para o próximo movimento. Por isso, ajuste o **Atraso após o nome** e o intervalo de repetição conforme necessário.
 
 | Botão | O que faz |
 |---|---|
@@ -192,3 +195,12 @@ A mudança é imediata e vale também nos seus outros aparelhos, na próxima vez
 ### Limitações da versão atual
 
 - **Alguns vídeos dos movimentos que já vêm no aplicativo podem não abrir.** O treino por voz continua funcionando; avance com **Próximo**.
+
+## 10. Instalar no celular
+
+O Seuke pode ser instalado pela opção de adicionar à tela inicial do navegador. O app instalado precisa de internet para abrir e para entrar na conta, carregar a Biblioteca e sincronizar os movimentos.
+
+- **Android:** abra `https://seuke.onrender.com` no Chrome, toque no menu ⋮ e escolha **Instalar app** ou **Adicionar à tela inicial**.
+- **iPhone ou iPad:** abra `https://seuke.onrender.com` no Safari, toque em **Compartilhar** e escolha **Adicionar à Tela de Início**.
+
+O ícone do Seuke aparecerá junto aos outros aplicativos do aparelho.

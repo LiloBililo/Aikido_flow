@@ -13,6 +13,57 @@ import {
 import type { Locale } from "@shared/locale";
 import { eq, or, isNull, and, sql } from "drizzle-orm";
 
+const VERONICA_EMAIL = "veronicajordaosiqueira@gmail.com";
+const VERONICA_MOVEMENT_SEEDS: Pick<InsertMovement, "name" | "category" | "beltLevel">[] = [
+  { name: "11 - Katate Guedan Gaeshi", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "12 - Tooma Katate Uti", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "13 - Katate Hati-No-Ii Gaeshi", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "14 - Hasso Gaeshi Uti", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "15 - Hasso Gaeshi Zuki", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "16 - Hasso Gaeshi Ushiro Zuki", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "17 - Hasso Gaeshi Ushiro Uti", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "18 - Hasso Gaeshi Ushiro Barai", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "19 - Hidare Nagare Gaeshi Uti", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "20 - Migui Nagare Gaeshi Zuki", category: "armas", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Nikyo (omote)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Nikyo (ura)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Shiho-nage (omote)", category: "projeção", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Shiho-nage (ura)", category: "projeção", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Tsuki Irimi-nage (omote)", category: "projeção", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Tsuki Irimi-nage (ura)", category: "projeção", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Ushiro Tekubi Sankyo (omote)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Ushiro Tekubi Sankyo (ura)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Ushiro Ryukatadori Kote-gaeshi (ura)", category: "projeção", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Ikkyo (omote)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Ikkyo (ura)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Gyaku Hanmi - Katadori Nikyo (omote)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Gyaku Hanmi - Katadori Nikyo (ura)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Gyaku Hanmi - Katadori Sankyo (omote)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Gyaku Hanmi - Katadori Sankyo (ura)", category: "imobilização", beltLevel: "Faixa roxa (4º kyu)" },
+  { name: "Ichi no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ni no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "San no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Yon no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Go no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Roku no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Shichi no suburi", category: "armas", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Irimi-nage (3 formas)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Yokomen-uchi Kote-gaeshi (3 formas)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Tsuki Kaiten-nage (ura)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ushiro Ryokatadori Sankyo (omote)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ushiro Ryokatadori Sankyo (ura)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Gyaku Hanmi - Morotedori Irimi-nage (2 formas)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Sankyo (omote)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Sankyo (ura)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Irimi-nage (ura)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Nikyo (omote)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Ai Hanmi - Shomen-uchi Nikyo (ura)", category: "imobilização", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Gyaku Hanmi - Katatedori Shiho-nage (omote)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Gyaku Hanmi - Katatedori Shiho-nage (ura)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Katatedori Kaiten-nage (uchi e soto mawari)", category: "projeção", beltLevel: "Faixa verde (3º kyu)" },
+  { name: "Jiyuwaza (1 pessoa)", category: "fundacional", beltLevel: "Faixa verde (3º kyu)" },
+];
+
 export interface IStorage {
   // User
   getUserById(id: number): Promise<User | undefined>;
@@ -626,6 +677,35 @@ export class DatabaseStorage implements IStorage {
     if (seeds.length > 0) {
       await db.insert(movements).values(seeds);
     }
+
+    const matchingUsers = await db
+      .select({ id: users.id, email: users.email })
+      .from(users)
+      .where(sql`lower(${users.email}) = ${VERONICA_EMAIL}`);
+    const targetUser = matchingUsers.find(user => user.email === VERONICA_EMAIL)
+      ?? (matchingUsers.length === 1 ? matchingUsers[0] : undefined);
+
+    if (!targetUser) {
+      console.error(`Unable to seed private movements: no unambiguous account found for ${VERONICA_EMAIL}`);
+      return;
+    }
+
+    await db.transaction(async tx => {
+      const existingUserRows = await tx
+        .select({ name: movements.name, beltLevel: movements.beltLevel })
+        .from(movements)
+        .where(eq(movements.userId, targetUser.id));
+      const existingUserMovements = new Set(
+        existingUserRows.map(({ name, beltLevel }) => `${beltLevel}\0${name}`),
+      );
+      const userSeeds = VERONICA_MOVEMENT_SEEDS
+        .filter(seed => !existingUserMovements.has(`${seed.beltLevel}\0${seed.name}`))
+        .map(seed => ({ ...seed, userId: targetUser.id }));
+
+      if (userSeeds.length > 0) {
+        await tx.insert(movements).values(userSeeds);
+      }
+    });
   }
 }
 

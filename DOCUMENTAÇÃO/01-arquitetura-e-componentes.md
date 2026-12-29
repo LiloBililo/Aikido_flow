@@ -161,9 +161,29 @@ Em desenvolvimento, sem servidor de e-mail, o link de recuperação aparece no t
 | `npm run dev` | Inicia o servidor na porta 5000 e um Vite separado, que encaminha `/api` ao servidor |
 | `npm run check` | Verifica os tipos |
 | `npm run build` | Gera `dist/index.js` e `dist/public` |
+| `npm run mobile:web:build` | Gera a interface PWA em `mobile-web` para o Capacitor |
 | `npm start` | Executa a versão compilada. Defina `NODE_ENV=production` |
+| `npm run mobile:sync` | Compila a interface e sincroniza os projetos Android/iOS do Capacitor |
+| `npm run mobile:sync:android` / `npm run mobile:sync:ios` | Sincroniza somente a plataforma indicada |
+| `npm run mobile:android` / `npm run mobile:ios` | Abre o projeto nativo no Android Studio ou Xcode |
+| `npm run mobile:run:android` / `npm run mobile:run:ios` | Compila e executa no dispositivo ou emulador conectado |
 
 Ao iniciar, o servidor insere os movimentos padrão que estiverem faltando.
+
+### PWA e aplicativos móveis
+
+A interface pode ser instalada como PWA pelo Chrome no Android ou pelo Safari no iOS. O service worker não armazena respostas nem dados; o site e a API precisam de internet.
+
+Os projetos nativos usam Capacitor e abrem `https://seuke.onrender.com`, mantendo a sessão no mesmo domínio do site. Portanto, também precisam de internet e exibem a versão publicada no Render. Se o domínio mudar, atualize `server.url` em `capacitor.config.ts`. Como a interface nativa carrega o site remoto, a aprovação de uma versão que apenas encapsula o site depende das regras de análise de cada loja.
+
+Os projetos nativos ficam em `android/` e `ios/`. Para atualizar os arquivos Android:
+
+```sh
+npm run mobile:sync:android
+npm run mobile:android
+```
+
+No macOS, atualize e abra o projeto iOS com `npm run mobile:sync:ios` e `npm run mobile:ios`. A sincronização iOS e a compilação exigem macOS com Xcode; no Windows, sincronize somente Android. O Android também requer Android Studio e o SDK instalado. A publicação nas lojas ainda requer assinatura, metadados e aprovação das respectivas lojas.
 
 ### Desenvolvimento e produção
 

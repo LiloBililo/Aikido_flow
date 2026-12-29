@@ -221,7 +221,7 @@ export async function registerRoutes(
       if (err instanceof z.ZodError) {
         return res.status(400).json({
           message: serverMessage(req, "api.invalidInput"),
-          field: err.errors[0].path.join('.'),
+          field: err.issues[0].path.join('.'),
         });
       }
       console.error("Unable to create movement", err);
@@ -311,7 +311,7 @@ export async function registerRoutes(
       if (error instanceof z.ZodError) {
         return res.status(400).json({
           message: serverMessage(req, "api.invalidInput"),
-          field: error.errors[0].path.join("."),
+          field: error.issues[0].path.join("."),
         });
       }
       console.error("Failed to update movement", error);

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Seuke</string>
+    <string name="title_activity_main">Seuke</string>
+    <string name="package_name">com.aikidoflow.seuke</string>
+    <string name="custom_url_scheme">com.aikidoflow.seuke</string>
+</resources>
