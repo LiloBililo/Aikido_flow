@@ -9,6 +9,7 @@ import {
   type InsertMovement,
   type UserAvatar,
   userAvatars,
+  userMovementOrders,
 } from "@shared/schema";
 import type { Locale } from "@shared/locale";
 import { eq, or, isNull, and, sql } from "drizzle-orm";
@@ -108,6 +109,7 @@ export interface IStorage {
     },
   ): Promise<Movement | undefined>;
   deleteMovement(id: number, userId: number): Promise<boolean>;
+  setMovementOrder(id: number, userId: number, order: number): Promise<boolean>;
   seedMovements(): Promise<void>;
 }
 
@@ -219,10 +221,23 @@ export class DatabaseStorage implements IStorage {
 
     if (userId) {
       const rows = await db
-        .select(selection)
+        .select({
+          ...selection,
+          order: sql<number>`coalesce(${userMovementOrders.order}, ${movements.order}, 0)`,
+        })
         .from(movements)
+        .leftJoin(
+          userMovementOrders,
+          and(
+            eq(userMovementOrders.movementId, movements.id),
+            eq(userMovementOrders.userId, userId),
+          ),
+        )
         .where(or(isNull(movements.userId), eq(movements.userId, userId)))
-        .orderBy(movements.order, movements.name);
+        .orderBy(
+          sql`coalesce(${userMovementOrders.order}, ${movements.order}, 0)`,
+          movements.name,
+        );
       return rows.map(({ audioMimeType, ...movement }) => ({
         ...movement,
         voiceAudioUrl: audioMimeType ? `/api/movements/${movement.id}/audio` : null,
@@ -275,6 +290,26 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(movements.id, id), eq(movements.userId, userId)))
       .returning({ id: movements.id });
     return deleted.length > 0;
+  }
+
+  async setMovementOrder(id: number, userId: number, order: number): Promise<boolean> {
+    const [movement] = await db
+      .select({ id: movements.id })
+      .from(movements)
+      .where(and(
+        eq(movements.id, id),
+        or(isNull(movements.userId), eq(movements.userId, userId)),
+      ));
+    if (!movement) return false;
+
+    await db
+      .insert(userMovementOrders)
+      .values({ userId, movementId: id, order })
+      .onConflictDoUpdate({
+        target: [userMovementOrders.userId, userMovementOrders.movementId],
+        set: { order },
+      });
+    return true;
   }
 
   async seedMovements(): Promise<void> {

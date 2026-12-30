@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, customType, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, customType, timestamp, primaryKey } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { SUPPORTED_LOCALES, type Locale } from "./locale";
@@ -37,6 +37,14 @@ export const movements = pgTable("movements", {
     .notNull()
     .default("Faixa amarela (5º kyu)"),
 });
+
+export const userMovementOrders = pgTable("user_movement_orders", {
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  movementId: integer("movement_id").notNull().references(() => movements.id, { onDelete: "cascade" }),
+  order: integer("order").notNull(),
+}, table => [
+  primaryKey({ columns: [table.userId, table.movementId] }),
+]);
 
 export const insertUserSchema = createInsertSchema(users).extend({
   preferredLocale: z.enum(SUPPORTED_LOCALES).default("pt"),

@@ -1,4 +1,4 @@
-import { Play, Trash2, Edit, Video } from "lucide-react";
+import { Play, Trash2, Edit, Video, ListOrdered } from "lucide-react";
 import { type MovementSummary } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ interface MovementCardProps {
   onPlay: (movement: MovementSummary) => void;
   onDelete?: (id: number) => void;
   onEdit?: (movement: MovementSummary) => void;
+  onEditOrder?: (movement: MovementSummary) => void;
   isSelectable?: boolean;
   isSelected?: boolean;
   isDisabled?: boolean;
@@ -27,6 +28,7 @@ export function MovementCard({
   onPlay, 
   onDelete, 
   onEdit,
+  onEditOrder,
   isSelectable,
   isSelected,
   isDisabled,
@@ -85,7 +87,7 @@ export function MovementCard({
           ) : (
             <Button 
               size="sm" 
-              className="w-full bg-primary/90 hover:bg-primary text-xs font-semibold shadow-sm"
+              className={`${onEditOrder ? "flex-1" : "w-full"} bg-primary/90 hover:bg-primary text-xs font-semibold shadow-sm`}
               aria-label={t("movement.watchVideo")}
               title={t("movement.watchVideo")}
               onClick={(e) => {
@@ -95,6 +97,22 @@ export function MovementCard({
             >
               <Play className="w-3 h-3 mr-2 fill-current" />
               Watch Video
+            </Button>
+          )}
+
+          {!isSelectable && onEditOrder && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
+              aria-label={t("library.setOrder")}
+              title={t("library.setOrder")}
+              onClick={event => {
+                event.stopPropagation();
+                onEditOrder(movement);
+              }}
+            >
+              <ListOrdered className="w-4 h-4" />
             </Button>
           )}
 

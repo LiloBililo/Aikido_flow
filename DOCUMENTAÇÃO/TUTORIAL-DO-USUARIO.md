@@ -116,11 +116,13 @@ Os movimentos que já vêm no aplicativo não podem ser alterados nem excluídos
 | Opção | O que faz |
 |---|---|
 | **Atraso após o nome** | Tempo da contagem depois do anúncio, de 1 a 10 segundos |
-| **Ordem aleatória** | Sorteia a ordem dos movimentos |
+| **Ordem dos movimentos** | Sorteia tudo, agrupa pela sequência de categorias configurada (sorteando dentro de cada categoria) ou usa a prioridade definida no campo **Ordem** da Biblioteca |
 | **Repetir playlist** | Recomeça a lista quando ela termina |
 | **Voz das técnicas** | Escolhe a voz japonesa que anuncia os movimentos: quatro femininas ou uma masculina. Clique no alto-falante para ouvir um exemplo |
 
 4. Clique em **Começar Treino**. O número no botão mostra quantos movimentos foram escolhidos.
+
+Na Biblioteca, use o botão de ordem em qualquer movimento para definir sua prioridade pessoal; números menores vêm antes e movimentos empatados são ordenados pelo nome. Ao criar ou editar um movimento seu, também é possível informar a ordem no formulário. A sequência das categorias pode ser reorganizada nas configurações do treino e fica salva neste navegador. No modo exame, a ordem de movimentos escolhida controla a sequência dos movimentos incluídos no exame.
 
 A voz escolhida fica guardada neste navegador. Nos movimentos que você cadastrou, o aplicativo toca a sua gravação; sem gravação, usa a voz do próprio aparelho, que pode errar a pronúncia. Para evitar isso, [grave o nome](#gravar-o-nome-com-a-sua-voz).
 

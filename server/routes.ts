@@ -319,5 +319,34 @@ export async function registerRoutes(
     }
   });
 
+  app.patch(api.movements.updateOrder.path, async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: serverMessage(req, "auth.unauthorized") });
+    }
+
+    const movementId = Number(req.params.id);
+    if (!Number.isInteger(movementId) || movementId < 1) {
+      return res.status(404).json({ message: serverMessage(req, "movement.notFound") });
+    }
+
+    try {
+      const { order } = api.movements.updateOrder.input.parse(req.body);
+      const updated = await storage.setMovementOrder(movementId, (req.user as any).id, order);
+      if (!updated) {
+        return res.status(404).json({ message: serverMessage(req, "movement.notFound") });
+      }
+      return res.status(204).end();
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({
+          message: serverMessage(req, "api.invalidInput"),
+          field: error.issues[0].path.join("."),
+        });
+      }
+      console.error("Failed to update movement order", error);
+      return res.status(500).json({ message: serverMessage(req, "movement.updateFailed") });
+    }
+  });
+
   await storage.seedMovements();
 }

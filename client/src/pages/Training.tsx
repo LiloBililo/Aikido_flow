@@ -35,8 +35,10 @@ type TrainingState = "setup" | "announcing" | "delay" | "weapon-count" | "playin
 type VoiceTake = "1" | "2";
 type ExamPreviousSelection = "all" | "random" | "manual";
 type WeaponsScope = "all" | "categories";
+type TrainingOrder = "random" | "categories" | "library";
 
 const EXAM_BELT_ORDER_STORAGE_KEY = "aikido-flow-exam-belt-order";
+const TRAINING_CATEGORY_ORDER_STORAGE_KEY = "aikido-flow-training-category-order";
 
 function getSavedExamBeltOrder(): string[] {
   const saved = window.localStorage.getItem(EXAM_BELT_ORDER_STORAGE_KEY);
@@ -49,6 +51,20 @@ function getSavedExamBeltOrder(): string[] {
       : [...DEFAULT_BELT_LEVELS];
   } catch {
     return [...DEFAULT_BELT_LEVELS];
+  }
+}
+
+function getSavedCategoryOrder(): string[] {
+  const saved = window.localStorage.getItem(TRAINING_CATEGORY_ORDER_STORAGE_KEY);
+  if (!saved) return [...MOVEMENT_CATEGORIES];
+
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) && parsed.every(category => typeof category === "string")
+      ? Array.from(new Set([...parsed, ...MOVEMENT_CATEGORIES]))
+      : [...MOVEMENT_CATEGORIES];
+  } catch {
+    return [...MOVEMENT_CATEGORIES];
   }
 }
 
@@ -84,6 +100,7 @@ export default function Training() {
     ...(movements?.map(movement => movement.beltLevel) ?? []),
   ])), [movements]);
   const [examBeltOrder, setExamBeltOrder] = useState<string[]>(getSavedExamBeltOrder);
+  const [categoryOrder, setCategoryOrder] = useState<string[]>(getSavedCategoryOrder);
   const orderedBeltLevels = useMemo(() => [
     ...examBeltOrder.filter(level => beltLevels.includes(level)),
     ...beltLevels.filter(level => !examBeltOrder.includes(level)),
@@ -111,7 +128,7 @@ export default function Training() {
   const [selectedVoices, setSelectedVoices] = useState<Record<number, VoiceTake>>({});
   const [trainingVoice, setTrainingVoice] = useState<TrainingVoice>(getSavedTrainingVoice);
   const [delay, setDelay] = useState(3);
-  const [isRandom, setIsRandom] = useState(true);
+  const [trainingOrder, setTrainingOrder] = useState<TrainingOrder>("random");
   const [isAutoLoop, setIsAutoLoop] = useState(true);
   
   // Session State
@@ -196,6 +213,14 @@ export default function Training() {
   const shouldUseWeaponsMode = (movement: MovementSummary) => isWeaponsMode && (
     weaponsScope === "all" || weaponsCategories.includes(movement.category)
   );
+  const availableCategories = useMemo(() => Array.from(new Set([
+    ...MOVEMENT_CATEGORIES,
+    ...(movements?.map(movement => movement.category) ?? []),
+  ])), [movements]);
+  const orderedCategories = useMemo(() => [
+    ...categoryOrder.filter(category => availableCategories.includes(category)),
+    ...availableCategories.filter(category => !categoryOrder.includes(category)),
+  ], [availableCategories, categoryOrder]);
   const japaneseCounts: Record<number, { romaji: string; kana: string }> = {
     1: { romaji: "ichi", kana: "いち" },
     2: { romaji: "ni", kana: "に" },
@@ -276,6 +301,29 @@ export default function Training() {
     setExamBeltOrder(updatedOrder);
   };
 
+  const moveCategory = (category: string, direction: -1 | 1) => {
+    const index = orderedCategories.indexOf(category);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= orderedCategories.length) return;
+
+    const updatedOrder = [...orderedCategories];
+    [updatedOrder[index], updatedOrder[targetIndex]] = [updatedOrder[targetIndex], updatedOrder[index]];
+    setCategoryOrder(updatedOrder);
+  };
+
+  const buildTrainingQueue = (selected: MovementSummary[]) => {
+    if (trainingOrder === "random") return shuffle(selected);
+    if (trainingOrder === "library") {
+      return [...selected].sort((a, b) =>
+        (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name),
+      );
+    }
+
+    return orderedCategories.flatMap(category =>
+      shuffle(selected.filter(movement => movement.category === category)),
+    );
+  };
+
   const stopVoicePreview = () => {
     previewAudioRef.current?.pause();
     previewAudioRef.current = null;
@@ -300,6 +348,10 @@ export default function Training() {
   useEffect(() => {
     window.localStorage.setItem(EXAM_BELT_ORDER_STORAGE_KEY, JSON.stringify(orderedBeltLevels));
   }, [orderedBeltLevels]);
+
+  useEffect(() => {
+    window.localStorage.setItem(TRAINING_CATEGORY_ORDER_STORAGE_KEY, JSON.stringify(orderedCategories));
+  }, [orderedCategories]);
 
   useEffect(() => {
     if (!isExamMode || examPreviousSelection !== "random" || !movements) {
@@ -351,7 +403,7 @@ export default function Training() {
     stopVoicePreview();
     
     const selected = movements?.filter(movement => examMovementIds.includes(movement.id)) || [];
-    const trainingQueue = isRandom ? shuffle(selected) : selected;
+    const trainingQueue = buildTrainingQueue(selected);
     
     setQueue(trainingQueue);
     setCurrentIndex(0);
@@ -389,10 +441,10 @@ export default function Training() {
       setCurrentMovement(queue[currentIndex + 1]);
       setState("announcing");
     } else if (isAutoLoop) {
-      // Re-shuffle if random
-      if (isRandom) setQueue(shuffle(queue));
+      const nextQueue = buildTrainingQueue(queue);
+      setQueue(nextQueue);
       setCurrentIndex(0);
-      setCurrentMovement(queue[0]);
+      setCurrentMovement(nextQueue[0]);
       setState("announcing");
     } else {
       stopSession();
@@ -616,10 +668,70 @@ export default function Training() {
                 />
               </div>
 
-              <div className="flex items-center justify-between">
-                <Label htmlFor="random">{t("training.random")}</Label>
-                <Switch id="random" checked={isRandom} onCheckedChange={setIsRandom} />
+              <div className="space-y-2">
+                <Label htmlFor="training-order">{t("training.order")}</Label>
+                <Select
+                  value={trainingOrder}
+                  onValueChange={value => {
+                    if (value === "random" || value === "categories" || value === "library") {
+                      setTrainingOrder(value);
+                    }
+                  }}
+                >
+                  <SelectTrigger id="training-order">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="random">{t("training.orderRandom")}</SelectItem>
+                    <SelectItem value="categories">{t("training.orderCategories")}</SelectItem>
+                    <SelectItem value="library">{t("training.orderLibrary")}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
+
+              {trainingOrder === "categories" && (
+                <div className="space-y-2 rounded-lg border bg-secondary/20 p-3">
+                  <Label>{t("training.categoryOrder")}</Label>
+                  <p className="text-xs text-muted-foreground">{t("training.categoryOrderHelp")}</p>
+                  <div className="space-y-1">
+                    {orderedCategories.map((category, index) => (
+                      <div key={category} className="flex items-center justify-between gap-2 rounded-md bg-background px-2 py-1">
+                        <span className="min-w-0 truncate text-sm">
+                          {index + 1}. {translateMovementCategory(category, locale)}
+                        </span>
+                        <div className="flex shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            disabled={index === 0}
+                            aria-label={t("training.moveCategoryUp", {
+                              category: translateMovementCategory(category, locale),
+                            })}
+                            onClick={() => moveCategory(category, -1)}
+                          >
+                            <ArrowUp className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            disabled={index === orderedCategories.length - 1}
+                            aria-label={t("training.moveCategoryDown", {
+                              category: translateMovementCategory(category, locale),
+                            })}
+                            onClick={() => moveCategory(category, 1)}
+                          >
+                            <ArrowDown className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-center justify-between">
                 <Label htmlFor="loop">{t("training.loop")}</Label>

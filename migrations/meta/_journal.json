@@ -36,6 +36,13 @@
       "when": 1798481971617,
       "tag": "0004_add_user_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798660291085,
+      "tag": "0005_user_movement_orders",
+      "breakpoints": true
     }
   ]
 }

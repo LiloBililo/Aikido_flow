@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useMovements, useCreateMovement, useDeleteMovement, useUpdateMovement } from "@/hooks/use-movements";
+import {
+  useMovements,
+  useCreateMovement,
+  useDeleteMovement,
+  useUpdateMovement,
+  useUpdateMovementOrder,
+} from "@/hooks/use-movements";
 import { useAuth } from "@/hooks/use-auth";
 import { MovementCard } from "@/components/MovementCard";
 import { Button } from "@/components/ui/button";
@@ -53,6 +59,7 @@ export default function Library() {
   const createMutation = useCreateMovement();
   const deleteMutation = useDeleteMovement();
   const updateMutation = useUpdateMovement();
+  const updateOrderMutation = useUpdateMovementOrder();
   const { user } = useAuth();
   const { toast } = useToast();
   const { locale, t } = useTranslation();
@@ -62,6 +69,7 @@ export default function Library() {
   const [filterCategories, setFilterCategories] = useState<string[]>([]);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingMovement, setEditingMovement] = useState<MovementSummary | null>(null);
+  const [isOrderOnlyMovement, setIsOrderOnlyMovement] = useState(false);
   const [isCreatingBeltLevel, setIsCreatingBeltLevel] = useState(false);
   const [newBeltLevel, setNewBeltLevel] = useState("");
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
@@ -82,14 +90,20 @@ export default function Library() {
     category: string;
     videoUrl: string;
     beltLevel: string;
+    order: number;
   }>({
     name: "",
     description: "",
     category: "fundacional",
     videoUrl: "",
     beltLevel: DEFAULT_BELT_LEVELS[0],
+    order: 1,
   });
 
+  const nextMovementOrder = Math.max(
+    0,
+    ...(movements?.map(movement => movement.order ?? 0) ?? []),
+  ) + 1;
   const beltLevels = Array.from(new Set([
     ...DEFAULT_BELT_LEVELS,
     ...(movements?.map(movement => movement.beltLevel) ?? []),
@@ -268,6 +282,7 @@ export default function Library() {
         description: formData.description.trim() || null,
         videoUrl: formData.videoUrl.trim() || null,
         beltLevel: selectedBeltLevel,
+        order: Math.max(0, Math.floor(formData.order)),
       };
       if (recordedVoice) {
         const mimeType = VOICE_AUDIO_MIME_TYPES.find(type => recordedVoice.type.startsWith(type));
@@ -277,12 +292,24 @@ export default function Library() {
       }
 
       if (editingMovement) {
-        await updateMutation.mutateAsync({ id: editingMovement.id, ...input });
+        if (isOrderOnlyMovement) {
+          await updateOrderMutation.mutateAsync({
+            id: editingMovement.id,
+            order: input.order ?? 0,
+          });
+        } else {
+          await updateMutation.mutateAsync({ id: editingMovement.id, ...input });
+          await updateOrderMutation.mutateAsync({
+            id: editingMovement.id,
+            order: input.order ?? 0,
+          });
+        }
       } else {
         await createMutation.mutateAsync(input);
       }
       setIsCreateOpen(false);
       setEditingMovement(null);
+      setIsOrderOnlyMovement(false);
       discardVoiceRecording();
       setFormData({
         name: "",
@@ -290,6 +317,7 @@ export default function Library() {
         category: "fundacional",
         videoUrl: "",
         beltLevel: DEFAULT_BELT_LEVELS[0],
+        order: nextMovementOrder,
       });
       setIsCreatingBeltLevel(false);
       setNewBeltLevel("");
@@ -311,15 +339,24 @@ export default function Library() {
   const handleEdit = (movement: MovementSummary) => {
     discardVoiceRecording();
     setEditingMovement(movement);
+    setIsOrderOnlyMovement(false);
     setFormData({
       name: movement.name,
       description: movement.description ?? "",
       category: movement.category,
       videoUrl: movement.videoUrl ?? "",
       beltLevel: movement.beltLevel,
+      order: movement.order ?? 0,
     });
     setIsCreatingBeltLevel(false);
     setNewBeltLevel("");
+    setIsCreateOpen(true);
+  };
+
+  const handleEditOrder = (movement: MovementSummary) => {
+    setEditingMovement(movement);
+    setIsOrderOnlyMovement(true);
+    setFormData(previous => ({ ...previous, order: movement.order ?? 0 }));
     setIsCreateOpen(true);
   };
 
@@ -356,12 +393,14 @@ export default function Library() {
             if (!open) {
               discardVoiceRecording();
               setEditingMovement(null);
+              setIsOrderOnlyMovement(false);
               setFormData({
                 name: "",
                 description: "",
                 category: "fundacional",
                 videoUrl: "",
                 beltLevel: DEFAULT_BELT_LEVELS[0],
+                order: nextMovementOrder,
               });
               setIsCreatingBeltLevel(false);
               setNewBeltLevel("");
@@ -376,10 +415,16 @@ export default function Library() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>
-                  {editingMovement ? t("library.edit") : t("library.addTitle")}
+                  {isOrderOnlyMovement
+                    ? t("library.setOrder")
+                    : editingMovement ? t("library.edit") : t("library.addTitle")}
                 </DialogTitle>
               </DialogHeader>
               <div className="max-h-[calc(100dvh-8rem)] space-y-4 overflow-y-auto py-2 sm:py-4">
+                {isOrderOnlyMovement ? (
+                  <p className="font-medium text-primary">{editingMovement?.name}</p>
+                ) : (
+                  <>
                 <div className="space-y-2">
                   <Label>{t("library.name")}</Label>
                   <Input 
@@ -443,6 +488,28 @@ export default function Library() {
                     />
                   )}
                 </div>
+                  </>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="movement-order">{t("library.order")}</Label>
+                  <Input
+                    id="movement-order"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={formData.order}
+                    onChange={event => {
+                      const value = Number(event.target.value);
+                      setFormData(previous => ({
+                        ...previous,
+                        order: Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0,
+                      }));
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">{t("library.orderHelp")}</p>
+                </div>
+                {!isOrderOnlyMovement && (
+                  <>
                 <div className="space-y-2">
                   <Label>{t("library.videoUrl")}</Label>
                   <Input 
@@ -509,21 +576,25 @@ export default function Library() {
                     placeholder={t("library.descriptionPlaceholder")}
                   />
                 </div>
+                  </>
+                )}
                 <Button 
                   className="w-full" 
                   onClick={handleSaveMovement}
                   disabled={
                     createMutation.isPending ||
                     updateMutation.isPending ||
+                    updateOrderMutation.isPending ||
                     isStartingVoiceRecording ||
                     isRecordingVoice ||
-                    !formData.name.trim() ||
+                    (!isOrderOnlyMovement && !formData.name.trim()) ||
                     (isCreatingBeltLevel && !newBeltLevel.trim())
                   }
                 >
-                  {createMutation.isPending || updateMutation.isPending
+                  {createMutation.isPending || updateMutation.isPending || updateOrderMutation.isPending
                     ? t("library.saving")
-                    : editingMovement ? t("library.saveChanges") : t("common.save")}
+                    : isOrderOnlyMovement ? t("common.save")
+                      : editingMovement ? t("library.saveChanges") : t("common.save")}
                 </Button>
               </div>
             </DialogContent>
@@ -623,6 +694,7 @@ export default function Library() {
                   onPlay={(m) => setActiveVideo(m.videoUrl || null)}
                   onDelete={handleDelete}
                   onEdit={handleEdit}
+                  onEditOrder={user ? handleEditOrder : undefined}
                 />
               </motion.div>
             ))}

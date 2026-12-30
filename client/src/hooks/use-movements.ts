@@ -104,3 +104,27 @@ export function useUpdateMovement() {
     },
   });
 }
+
+export function useUpdateMovementOrder() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  return useMutation({
+    mutationFn: async ({ id, order }: { id: number; order: number }) => {
+      const url = buildUrl(api.movements.updateOrder.path, { id });
+      const validated = api.movements.updateOrder.input.parse({ order });
+      const res = await localizedFetch(url, {
+        method: api.movements.updateOrder.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(validated),
+        credentials: "include",
+      });
+
+      if (!res.ok) {
+        throw new Error(await responseErrorMessage(res, t("library.saveFailed")));
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.movements.list.path] });
+    },
+  });
+}

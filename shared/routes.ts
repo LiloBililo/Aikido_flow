@@ -3,6 +3,7 @@ import { insertMovementSchema, type MovementSummary } from './schema';
 
 const movementInputSchema = insertMovementSchema.extend({
   beltLevel: z.string().trim().min(1).max(80),
+  order: z.number().int().min(0).max(1_000_000).default(0),
   voiceAudioBase64: z
     .string()
     .max(4_194_304)
@@ -96,7 +97,18 @@ export const api = {
         404: errorSchemas.notFound,
         401: errorSchemas.unauthorized,
       },
-    }
+    },
+    updateOrder: {
+      method: 'PATCH' as const,
+      path: '/api/movements/:id/order',
+      input: z.object({ order: z.number().int().min(0).max(1_000_000) }),
+      responses: {
+        204: z.void(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+        404: errorSchemas.notFound,
+      },
+    },
   },
 };
 
